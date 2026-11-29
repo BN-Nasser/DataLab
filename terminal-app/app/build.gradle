@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.datalab.terminal'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.datalab.terminal"
+        minSdk 26
+        targetSdk 28
+        versionCode 11
+        versionName "0.5.3-beta"
+    }
+    // Optional signing: set DL_KEYSTORE and DL_STORE_PASS to sign, otherwise the release APK is unsigned.
+    def dlKeystore = System.getenv("DL_KEYSTORE")
+    def dlStorePass = System.getenv("DL_STORE_PASS")
+    if (dlKeystore && dlStorePass) {
+        signingConfigs {
+            release {
+                storeFile file(dlKeystore)
+                storePassword dlStorePass
+                keyAlias "datalab"
+                keyPassword dlStorePass
+            }
+        }
+    }
+    buildTypes { release { if (signingConfigs.findByName("release")) signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packagingOptions { jniLibs { useLegacyPackaging = true } }
+    androidResources { noCompress 'apk', 'gz' }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies {
+    implementation(name: 'terminal-view', ext: 'aar')
+    implementation(name: 'terminal-emulator', ext: 'aar')
+    implementation 'androidx.annotation:annotation:1.3.0'
+}

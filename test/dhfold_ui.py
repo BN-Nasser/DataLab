@@ -1,0 +1,46 @@
+import threading, http.server, socketserver, functools
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+    extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.wasm':'application/wasm','.js':'text/javascript'}
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+srv=socketserver.ThreadingTCPServer(('127.0.0.1',8107),functools.partial(Q,directory='/downloads/app/www')); threading.Thread(target=srv.serve_forever,daemon=True).start()
+res=[]
+def ok(n,c,x=''): res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n,'' if c else x)
+open('/tmp/t1.csv','w').write('name,qty\nA,1\nB,3\n')
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    ctx=b.new_context(viewport={'width':360,'height':740}); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('http://127.0.0.1:8107/index.html'); pg.wait_for_selector('.card')
+    pg.click('.nav a[data-v=data]'); pg.wait_for_selector('#dh-view [data-fold]')
+    ok('root has exactly 2 folders', pg.locator('[data-fold]').count()==2)
+    t=pg.inner_text('#dh-body'); ok('root names+counts','SQL' in t and 'Data Science' in t and '44 items' in t, t)
+    ok('no other cards at root', pg.locator('#dh-view .card').count()==0 and pg.locator('[data-pk]').count()==0)
+    pg.screenshot(path='shots/dh_root.png')
+    pg.click('[data-fold=sql]'); t=pg.inner_text('#dh-body')
+    ok('sql has 6 db folders + my + packs', pg.locator('[data-fold]').count()==8, pg.locator('[data-fold]').count())
+    pg.screenshot(path='shots/dh_sql.png')
+    pg.click('[data-fold="b:Retail_Training.db"]'); ok('breadcrumb', 'Data' in pg.inner_text('#dh-crumb') and 'Retail' in pg.inner_text('#dh-crumb'), pg.inner_text('#dh-crumb'))
+    pg.click('[data-open]'); pg.wait_for_selector('#sq-run',timeout=15000); ok('open goes to SQL tab', True)
+    pg.click('.nav a[data-v=data]'); pg.wait_for_selector('#dh-view')
+    ok('last folder remembered after tab switch','Retail' in pg.inner_text('#dh-crumb'), pg.inner_text('#dh-crumb'))
+    pg.wait_for_timeout(500); pg.reload(); pg.wait_for_selector('.card'); pg.click('.nav a[data-v=data]'); pg.wait_for_selector('#dh-view')
+    ok('last folder remembered after reload','Retail' in pg.inner_text('#dh-crumb'), pg.inner_text('#dh-crumb'))
+    pg.click('#dh-back'); pg.click('#dh-back'); ok('back to root', pg.locator('[data-fold]').count()==2)
+    pg.click('[data-fold=sql]'); pg.click('[data-fold=my]')
+    with pg.expect_file_chooser() as fc: pg.click('#dh-imp')
+    fc.value.set_files('/tmp/t1.csv'); pg.wait_for_selector('[data-myopen]'); ok('import lands in My data','t1' in pg.inner_text('#dh-body'))
+    pg.click('.dhc[data-ci="1"]'); ok('breadcrumb jump to SQL', '1 item' in pg.inner_text('#dh-body'))
+    pg.click('.dhc[data-ci="0"]'); pg.click('[data-fold=ds]'); pg.wait_for_selector('[data-fold^="t:"]')
+    n=pg.locator('[data-fold^="t:"]').count(); ok('ds folders by group', n>=8, n)
+    pg.screenshot(path='shots/dh_ds.png')
+    pg.click('[data-fold="t:stats"]'); ok('pack folder lists packs', pg.locator('[data-pk]').count()>=5)
+    pg.fill('#dh-q','iris'); ok('search across folders', pg.locator('[data-pk]').count()==1 and 'Data Science' in pg.inner_text('#dh-body'), pg.inner_text('#dh-body'))
+    pg.screenshot(path='shots/dh_search.png')
+    pg.fill('#dh-q','retail'); ok('search builtin', pg.locator('[data-open]').count()==1)
+    pg.fill('#dh-q','t1'); ok('search my data', pg.locator('[data-myopen]').count()==1)
+    pg.fill('#dh-q','zzzz'); ok('no results', '0 results' in pg.inner_text('#dh-body'))
+    ok('no horizontal overflow', pg.evaluate('document.documentElement.scrollWidth<=360'))
+    ok('no Arabic UI', not any('\u0600'<=c<='\u06ff' for c in pg.inner_text('#dh-view')))
+    ok('no page errors', not errs, errs)
+print(sum(res),'/',len(res))

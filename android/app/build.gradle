@@ -1,0 +1,58 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.datalab.mobile'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.datalab.mobile"
+        minSdk 26
+        targetSdk 34
+        versionCode 40
+        versionName "2.9.20"
+    }
+    // Signing is optional: with DL_KEYSTORE and DL_STORE_PASS set, the release APK is signed with the
+    // maintainer key. Without them (F-Droid, clean checkout) the release APK is built unsigned.
+    def dlKeystore = System.getenv("DL_KEYSTORE")
+    def dlStorePass = System.getenv("DL_STORE_PASS")
+    if (dlKeystore && dlStorePass) {
+        signingConfigs {
+            release {
+                storeFile file(dlKeystore)
+                storePassword dlStorePass
+                keyAlias "datalab"
+                keyPassword dlStorePass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName("release")) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    // The web app lives in ../../www. It is copied into the APK assets at build time (see syncWww below).
+    sourceSets { main { assets.srcDir "$buildDir/generated/www-assets" } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packagingOptions { jniLibs { useLegacyPackaging = false } }
+    androidResources { noCompress 'wasm', 'db', 'json', 'csv' }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.10.0'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}
+
+// Copies ../../www into the APK assets. package.json and dev logs are left out.
+// Pyodide is NOT bundled: only pyodide.js, the trimmed pyodide-lock.json and the seaborn wheel are kept.
+// The Python pack is downloaded inside the app when the user asks for it.
+tasks.register('syncWww', Sync) {
+    def www = file("$rootDir/../www")
+    from(www) {
+        exclude 'package.json', '*.log', 'vendor/pyodide/**'
+    }
+    from(file("$rootDir/../www/vendor/pyodide")) {
+        include 'pyodide.js', 'pyodide-lock.json', 'seaborn*'
+        into 'vendor/pyodide'
+    }
+    into "$buildDir/generated/www-assets/www"
+}
+preBuild.dependsOn 'syncWww'

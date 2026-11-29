@@ -1,0 +1,16 @@
+[
+ {
+  "name": "py",
+  "title": "Python 3, pip, git",
+  "size": 15462400,
+  "sha256": "38f82e377bc7d45f9145af56f4ffae7070457fb13cb870b644b423226f8b4673",
+  "url": "https://github.com/BN-Nasser/DataLab/releases/download/terminal/pack-py.tar"
+ },
+ {
+  "name": "data",
+  "title": "numpy, pandas",
+  "size": 17254400,
+  "sha256": "15088d8fca3cf7420279a024f80601e9ba6be1d866060a6a916318486a81e481",
+  "url": "https://github.com/BN-Nasser/DataLab/releases/download/terminal/pack-data.tar"
+ }
+]
