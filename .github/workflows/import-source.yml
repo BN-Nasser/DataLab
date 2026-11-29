@@ -29,6 +29,12 @@ jobs:
             git add -A
             git commit -m "Import source for $TAG" || echo "nothing to commit"
             git push origin HEAD:main
+            if git ls-remote --exit-code --tags origin "refs/tags/src-$TAG" >/dev/null 2>&1; then
+              echo "Tag src-$TAG already exists, leaving it."
+            else
+              git tag "src-$TAG"
+              git push origin "src-$TAG"
+            fi
           else
             echo "No datalab-source.zip in this release, skipping."
           fi
