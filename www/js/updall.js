@@ -8,6 +8,8 @@ const B = makeBridge();
 const MAN = 'https://github.com/BN-Nasser/DataLab/releases/latest/download/latest.json';
 const U = { app: { st: 'idle' }, plan: { st: 'idle' }, term: { st: 'idle' }, queue: [], busy: false };
 let C = null, bound = false;
+// Store build: no app or Terminal install rows (no installer permission), only the signed plan pack.
+const KS = () => B.store ? ['plan'] : ['app', 'plan', 'term'];
 const ICON = {
   app: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>',
   plan: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg>',
@@ -38,7 +40,7 @@ function rowHtml(k) {
   return `<div class="uar" data-k="${k}" style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)"><span class="ubi" style="--c:var(--nb);flex:none">${ICON[k]}</span><div class="grow" style="min-width:0"><div class="row" style="align-items:center;gap:8px"><b class="grow">${NAME[k]}</b>${chip}</div><div class="sm mu" style="line-height:1.6">${sub}</div>${extra}<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">${btn}${inst}</div></div></div>`;
 }
 function summary() {
-  const ks = ['app', 'plan', 'term'], av = ks.filter(k => U[k].st === 'avail');
+  const ks = KS(), av = ks.filter(k => U[k].st === 'avail');
   if (ks.some(k => U[k].st === 'checking')) return 'Checking for updates...';
   if (!ks.every(k => U[k].st !== 'idle')) return 'Tap Check for updates.';
   if (av.length === 0) return ks.some(k => U[k].st === 'err' && !U[k].upd) ? 'Some checks failed. Everything that could be checked is up to date.' : 'Everything is up to date.';
@@ -48,10 +50,10 @@ function summary() {
 export function updateRowsHtml() { return `<div class="card sec uacard"></div>`; }
 function paintAll() {
   document.querySelectorAll('.uacard').forEach(root => {
-    const av = ['app', 'plan', 'term'].filter(k => U[k].st === 'avail');
+    const av = KS().filter(k => U[k].st === 'avail');
     root.innerHTML = `<div class="row" style="align-items:center;gap:8px"><b class="grow" style="font-size:17px">Updates</b><span class="btn sm ghost" data-ua="check">Check for updates</span></div><div class="sm mu" style="margin:6px 0 4px">${E(summary())}</div>` +
       (av.length > 1 ? `<div class="row" style="margin:6px 0"><span class="btn" data-ua="all">Update all (${av.length})</span></div>` : '') +
-      ['app', 'plan', 'term'].map(rowHtml).join('') + `<div class="mu xs" style="margin-top:8px;line-height:1.6">Updates are checked with SHA-256 and the same signing key. The app keeps the downloaded file and the Install button stays until you install it. The Terminal and the app each ask Android to install: tap Install on each.</div>`;
+      KS().map(rowHtml).join('') + `<div class="mu xs" style="margin-top:8px;line-height:1.6">${B.store ? 'The plan update is checked against the DataLab signing key before it is installed.' : 'Updates are checked with SHA-256 and the same signing key. The app keeps the downloaded file and the Install button stays until you install it. The Terminal and the app each ask Android to install: tap Install on each.'}</div>`;
   });
 }
 export function mountUpdateRows(el, ctx) { C = ctx; bind(); paintAll(); if (!U.__auto) { U.__auto = true; setTimeout(() => checkAll(), 500); } }
@@ -65,10 +67,10 @@ export function openUpdateSheet(ctx) {
 function setRow(k, o) { Object.assign(U[k], o); paintAll(); }
 export function checkAll() {
   if (!C) return;
-  if (!B.native || !B.fetchText) { for (const k of ['app', 'plan', 'term']) setRow(k, { st: 'err', msg: 'Checking works inside the Android app, with internet.' }); return; }
-  for (const k of ['app', 'plan', 'term']) if (U[k].st !== 'dl') setRow(k, { st: 'checking', msg: '', note: '' });
-  B.fetchText('uamain', MAN); B.fetchText('uaplan', PLAN_URL);
-  setTimeout(() => { for (const k of ['app', 'plan', 'term']) if (U[k].st === 'checking') setRow(k, { st: 'err', msg: 'No answer. Check your internet.' }); }, 30000);
+  if (!B.native || !B.fetchText) { for (const k of KS()) setRow(k, { st: 'err', msg: 'Checking works inside the Android app, with internet.' }); return; }
+  for (const k of KS()) if (U[k].st !== 'dl') setRow(k, { st: 'checking', msg: '', note: '' });
+  if (!B.store) B.fetchText('uamain', MAN); B.fetchText('uaplan', PLAN_URL);
+  setTimeout(() => { for (const k of KS()) if (U[k].st === 'checking') setRow(k, { st: 'err', msg: 'No answer. Check your internet.' }); }, 30000);
 }
 function onMain(d) {
   if (!d.ok) { for (const k of ['app', 'term']) setRow(k, { st: 'err', msg: d.err || 'Could not reach GitHub.' }); return; }
@@ -124,7 +126,7 @@ function bind() {
     if (act === 'check') return checkAll();
     if (act === 'close') return document.querySelector('#ua-sheet')?.remove();
     if (act === 'go') return go(k);
-    if (act === 'all') { U.queue = ['app', 'plan', 'term'].filter(x => U[x].st === 'avail'); const order = ['plan', 'term', 'app']; U.queue.sort((x, y) => order.indexOf(x) - order.indexOf(y)); return pump(); }
+    if (act === 'all') { U.queue = KS().filter(x => U[x].st === 'avail'); const order = ['plan', 'term', 'app']; U.queue.sort((x, y) => order.indexOf(x) - order.indexOf(y)); return pump(); }
     if (act === 'inst') { const ok = k === 'app' ? B.updOpenInstaller() : B.termOpenInstaller(); if (!ok) toast('No verified file on the phone. Tap Update first.'); }
   }, true);
 }

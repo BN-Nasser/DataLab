@@ -5,6 +5,7 @@ import { openUpdateSheet } from './updall.js';
 const B = makeBridge();
 export const DEFAULT_UPDATE_URL = 'https://github.com/BN-Nasser/DataLab/releases/latest/download/latest.json';
 export function updateCard(s) {
+  if (B.store) return '';
   return `<div class="card sec"><div class="lbl">App update</div>
    <div class="mu xs" style="line-height:1.6">The address is filled in. Tap Check for update. The app also checks by itself when it opens with internet. You always tap Install yourself.</div>
    <input class="inp" id="u-url" placeholder="https://.../latest.json" value="${E(s.updateUrl || DEFAULT_UPDATE_URL)}" autocapitalize="off" autocomplete="off">
@@ -15,6 +16,7 @@ export function updateCard(s) {
    <div class="row" style="flex-wrap:wrap;gap:8px"><span class="btn sm" id="u-pick">Choose folder</span><span class="btn sm ghost" id="u-openf">Open folder</span><span class="btn sm ghost danger" id="u-del">Delete old APK versions</span></div></div>`;
 }
 export function bindUpdate(ctx) {
+  if (B.store) return;
   const url = document.querySelector('#u-url'), out = document.querySelector('#u-out'); if (!url || !out) return;
   const say = h => { out.innerHTML = h; };
   B.on('updchk', v => { let d; try { d = JSON.parse(v); } catch (e) { return; } if (!d.ok) return say(`<span class="err">${E(d.err || 'Could not reach the address.')}</span>`);
@@ -49,6 +51,7 @@ export function bindUpdate(ctx) {
 
 // Silent check at app start: sets state.updAvail (shown as a card on Home). Only reads latest.json; installs nothing.
 export function autoCheck(ctx) {
+  if (B.store) return;
   bindBanner(ctx);
   if (!B.native || !B.updCheck) return;
   const MIN_GAP = 5 * 60e3, EVERY = 30 * 60e3; let last = 0, told = 0;
@@ -76,6 +79,7 @@ export function autoCheck(ctx) {
 
 const SVG_UPD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12A8.5 8.5 0 1 1 17.9 5.9"/><path d="M20.5 3.5v4h-4"/><path d="M12 8.2v6.6"/><path d="M9.2 12.3 12 15.1l2.8-2.8"/></svg>';
 export function updateIcon(ctx) {
+  if (B.store) return '';
   const st = ctx.updAvail ? 'new' : ctx.updState === 'checking' ? 'chk' : '';
   const l = ctx.updAvail ? `New version ${ctx.updAvail.name}: tap to update` : 'Check for app update';
   return `<div class="iconbtn updbtn ${st}" data-act="updico" title="${E(l)}" aria-label="${E(l)}">${SVG_UPD}${st === 'new' ? '<b class="updnew">NEW</b>' : ''}</div>`;
@@ -83,6 +87,7 @@ export function updateIcon(ctx) {
 const pct = p => p && p.total > 0 ? Math.min(100, Math.round(100 * p.bytes / p.total)) : 0;
 const mbs = n => (n / 1e6).toFixed(1);
 export function updateBanner(ctx) {
+  if (B.store) return '';
   const s = ctx.updState, u = ctx.updAvail, ph = ctx.updPhase;
   const wrap = (cls, inner) => `<div class="card ubn ${cls}" id="ub">${inner}</div>`;
   const badge = (c, svg) => `<span class="ubi" style="--c:${c}">${svg}</span>`;

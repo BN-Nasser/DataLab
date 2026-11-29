@@ -1,0 +1,16 @@
+DataLab is a study app for learning data work on your phone. It teaches SQL, Python, data science and Linux with lessons, exercises, drills and real tools that run on the device.
+
+<b>What you get</b>
+* SQL Studio: real SQLite running offline, practice databases (retail, library, school and more), schema browser, lessons and exercises.
+* Python: real Python 3.12 (Pyodide) with notebooks, NumPy, pandas, Matplotlib, SciPy and scikit-learn. Folders for your notebooks, import and export of .ipynb files.
+* Jupyter tab: organize notebooks in folders on your phone.
+* Data Hub: folders for SQL databases, your own imported files and data science packs.
+* Linux Lab: a simulated shell for learning commands (marked SIMULATED in the app), plus an optional real Alpine Linux image.
+* My Plan: a study plan split into topics you tick off, with flashcards and progress.
+* Themes: dark, light, Dracula and AMOLED.
+
+<b>Good to know</b>
+* The core app works offline. The Python pack (about 59 MB) and the optional Alpine image are downloads you start yourself. The app tells you the host and size first, and checks each file against a fixed SHA-256.
+* No account, no ads, no tracking. Your notebooks and progress stay on your phone.
+* This build has no in-app updater. Updates come from the store.
+* Part of the study plan content is in Arabic.

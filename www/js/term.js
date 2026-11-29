@@ -3,6 +3,7 @@ import { esc as E, makeBridge, toast } from './util.js';
 const B = makeBridge();
 export const TERM_URL = 'https://github.com/BN-Nasser/DataLab/releases/download/terminal/terminal.json';
 export function terminalCardHtml() {
+  if (B.store) return '';
   return `<div class="card sec" id="tm-card"><div class="lbl">Linux terminal (real)</div>
    <div class="mu xs" style="line-height:1.6">A second app, DataLab Terminal: real Alpine Linux with bash, zsh, fish, Python 3, pip, numpy, pandas, git and nano. Works offline after install (pip install and git clone need internet). BETA: not yet proven on a phone.</div>
    <div id="tm-st" class="sm" style="margin:6px 0"></div>
@@ -11,6 +12,7 @@ export function terminalCardHtml() {
 const MAN_URL = 'https://github.com/BN-Nasser/DataLab/releases/latest/download/latest.json';
 let manT = null; // terminal entry from the one manifest (latest.json -> terminal), or terminal.json as fallback
 export function mountTerminalCard(el, ctx) {
+  if (B.store) return;
   const st = el.querySelector('#tm-st'), out = el.querySelector('#tm-out'); if (!st) return;
   const say = h => { out.innerHTML = h; };
   const btns = el.querySelector('#tm-btns');
@@ -49,12 +51,12 @@ export function mountTerminalCard(el, ctx) {
 // Opens the terminal with a command typed (not run). Used by Linux lesson buttons.
 export function openTerminalWith(cmd) {
   if (!B.native) return toast('The real terminal works inside the Android app.');
-  if (!B.openTerminal(cmd)) toast('Install DataLab Terminal first: Settings > Linux terminal.');
+  if (!B.openTerminal(cmd)) toast(B.store ? 'The DataLab Terminal app is not part of this build.' : 'Install DataLab Terminal first: Settings > Linux terminal.');
 }
 
 // Opens DataLab Terminal logged in to a chosen system ('ubuntu' or 'alpine'). Needs Terminal 0.5 or newer; older builds just open.
 export function openTerminalIn(distro) {
   if (!B.native) return toast('The real terminal works inside the Android app.');
   const ok = (typeof B.openTerminalIn === 'function' && B.openTerminalIn(distro, '')) || B.openTerminal('');
-  if (!ok) toast('Install DataLab Terminal first: Settings > Updates.');
+  if (!ok) toast(B.store ? 'The DataLab Terminal app is not part of this build.' : 'Install DataLab Terminal first: Settings > Updates.');
 }

@@ -24,3 +24,15 @@ It bundles the third-party files below. Each keeps its own license. All of them 
 ## Notes
 - Version numbers are taken from the files where they were found. Where the version is not recorded here, the license was checked on the upstream project's current license file and may need a re-check against the exact bundled build.
 - The Alpine and Ubuntu root file systems in terminal-app/app/src/main/assets are third-party distributions with their own licenses.
+
+## Checked against upstream (byte-for-byte)
+These bundled files are identical to the upstream release file, so a reviewer can verify them:
+| File | Upstream URL | SHA-256 |
+|---|---|---|
+| www/vendor/pyodide/pyodide.js (Pyodide 0.27.7) | https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js | b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98 |
+| www/vendor/katex/katex.min.js (KaTeX 0.16.11) | https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js | e6bfe5deebd4c7ccd272055bab63bd3ab2c73b907b6e6a22d352740a81381fd4 |
+| www/vendor/xlsx.mini.min.js (SheetJS 0.18.5) | https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.mini.min.js | 3120abba1fd0ea031f25ab22ac93e726f6f63467da1a6349b82e82f3df5d775c |
+
+## NOT matched to an upstream release file
+sql.js (sql-wasm.js, sql-wasm.wasm: not equal to any sql.js 1.8 to 1.14 npm file), PGlite (pglite.wasm, pglite.data, initdb.wasm and the bundled JS chunks: not equal to PGlite 0.2 or 0.3 npm files) and v86 (libv86.js, v86.wasm, seabios.bin, vgabios.bin) are vendored builds whose exact upstream version and build steps were not recorded. katex.min.css differs from the 0.16.11 CDN file (cause not recorded).
+Their license files are listed above. They are the main open question for a from-source build.

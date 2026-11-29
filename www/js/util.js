@@ -34,8 +34,10 @@ function makeBridge0() {
   const cbs = {};
   window.__native = (ev, val) => { (cbs[ev] || []).forEach(f => f(val)); };
   const on = (ev, f) => { (cbs[ev] = cbs[ev] || []).push(f); };
-  if (A) return {
-    native: true, on,
+  if (A) {
+  let store = false; try { store = JSON.parse(A.info()).store === true; } catch (e) { }
+  return {
+    native: true, on, store,
     fetchText: typeof A.fetchText === 'function' ? (id, url) => A.fetchText(id, url) : null,
     freeBytes: () => { try { return +A.freeBytes(); } catch (e) { return -1; } },
     info: () => { try { return JSON.parse(A.info()); } catch (e) { return {}; } },
@@ -47,15 +49,16 @@ function makeBridge0() {
     copy: (l, tx) => A.copyText(l, tx), termux: () => A.openTermux(),
     termHavePending: () => { try { return typeof A.termHavePending === 'function' ? !!A.termHavePending() : false; } catch (e) { return false; } }, termOpenInstaller: () => { try { return typeof A.termOpenInstaller === 'function' ? !!A.termOpenInstaller() : false; } catch (e) { return false; } }, termVersion: () => { try { return typeof A.termVersion === 'function' ? +A.termVersion() : 0; } catch (e) { return 0; } }, openTerminalIn: (d, cmd) => { try { return typeof A.openTerminalIn === 'function' ? !!A.openTerminalIn(d, cmd || '') : false; } catch (e) { return false; } }, openTerminal: cmd => { try { return typeof A.openTerminal === 'function' ? !!A.openTerminal(cmd || '') : false; } catch (e) { return false; } }, termInstall: (u, h) => { if (typeof A.termInstall === 'function') A.termInstall(u, h); }, jupyter: url => A.openJupyter(url), url: u => A.openUrl(u),
     battery: () => A.openBatterySettings(), dev: () => A.openDevSettings(),
-    pyList: () => { try { return JSON.parse(A.pyList()); } catch (e) { return []; } }, pyDownload: j => A.pyDownload(j), packImport: (s, n) => A.packImport(s, n), pyDelete: () => A.pyDelete(),
+    pyList: () => { try { return JSON.parse(A.pyList()); } catch (e) { return []; } }, pyDownload: j => { if (!store) return A.pyDownload(j); consentDownload(j).then(ok => { if (ok) A.pyDownload(j); else window.__native('pydl', JSON.stringify({ err: 'Download cancelled' })); }); }, packImport: (s, n) => A.packImport(s, n), pyDelete: () => A.pyDelete(),
     ghCall: (id, m, p, b) => A.ghCall(id, m, p, b || ''),
     updCheck: u => A.updCheck(u), updInstall: (u, s, v) => A.updInstall(u, s, v),
     updInfo: () => { try { return typeof A.updInfo === 'function' ? JSON.parse(A.updInfo()) : {}; } catch (e) { return {}; } }, updOpenInstaller: () => { try { return typeof A.updOpenInstaller === 'function' ? !!A.updOpenInstaller() : false; } catch (e) { return false; } },
     updPickFolder: () => { if (typeof A.updPickFolder === 'function') A.updPickFolder(); }, updOpenFolder: () => { try { return typeof A.updOpenFolder === 'function' ? !!A.updOpenFolder() : false; } catch (e) { return false; } },
     updDeleteOld: () => { try { return typeof A.updDeleteOld === 'function' ? JSON.parse(A.updDeleteOld()) : { err: 'Not available' }; } catch (e) { return { err: 'Failed' }; } },
   };
+  }
   return {
-    native: false, on, mock: true,
+    native: false, on, mock: true, store: false,
     info: () => ({ package: 'browser', versionName: 'web', hasFolder: mem.folder, termux: false, model: 'browser' }),
     pickFolder: () => { mem.folder = true; setTimeout(() => window.__native('folder', 'mock-folder'), 10); },
     write: async (n, c) => { if (!mem.folder) return 'no-folder'; mem.files[n] = c; return 'ok'; },
@@ -73,6 +76,18 @@ function makeBridge0() {
 
 // In-app text prompt (Promise<string|null>). window.prompt() depends on WebView defaults on
 // Android; this works the same everywhere and is testable headless.
+// Store build only: say what a download is before it starts (hosts, size, that it contains program code).
+export function consentDownload(json) {
+  let files = []; try { files = JSON.parse(json); } catch (e) { }
+  const total = files.reduce((a, f) => a + (+f.size || 0), 0), hosts = [...new Set(files.map(f => { try { return new URL(f.url).host; } catch (e) { return ''; } }).filter(Boolean))];
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    sheet(`<div class="h2">Download extra components?</div><div class="mu sm" style="line-height:1.6">This downloads ${files.length} file${files.length === 1 ? '' : 's'} (${(total / 1e6).toFixed(1)} MB) from ${esc(hosts.join(', ') || 'the internet')}. They contain program code (Python, WebAssembly or Linux packages) that runs inside DataLab, and they are not part of the app you installed from the store. Each file is checked against a fixed SHA-256 before it is used.</div><div class="row" style="margin-top:10px"><span class="btn" id="dc-ok">Download</span><span class="btn ghost" id="dc-no">Cancel</span></div>`, (r, cl) => {
+      r.querySelector('#dc-ok').onclick = () => { cl(); fin(true); }; r.querySelector('#dc-no').onclick = () => { cl(); fin(false); };
+    });
+    document.querySelector('.sheetm:last-child').addEventListener('click', e => { if (e.target.classList.contains('sheetm')) fin(false); });
+  });
+}
 export function askText(title, value = '') {
   return new Promise(res => {
     let done = false; const fin = v => { if (!done) { done = true; res(v); } };

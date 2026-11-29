@@ -149,7 +149,15 @@ public class MainActivity extends AppCompatActivity {
         try (java.io.InputStream in = new java.io.FileInputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) md.update(b, 0, n); }
         StringBuilder hx = new StringBuilder(); for (byte x : md.digest()) hx.append(String.format("%02x", x)); return hx.toString();
     }
-    void launchInstaller(java.io.File apk) {
+    // The "store" flavor does not declare REQUEST_INSTALL_PACKAGES: no in-app APK updater and no Terminal installer.
+    boolean isStore() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS);
+            if (pi.requestedPermissions != null) for (String p : pi.requestedPermissions) if ("android.permission.REQUEST_INSTALL_PACKAGES".equals(p)) return false;
+            return true;
+        } catch (Exception e) { return false; }
+    }
+    void launchInstaller(java.io.File apk) { if (isStore()) return;
         final Uri uri = androidx.core.content.FileProvider.getUriForFile(this, "com.datalab.mobile.fileprovider", apk);
         Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE); i.setDataAndType(uri, "application/vnd.android.package-archive");
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); i.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
@@ -360,6 +368,7 @@ public class MainActivity extends AppCompatActivity {
                 o.put("model", Build.MODEL);
                 o.put("hasFolder", prefs.getString("backup_tree", null) != null);
                 o.put("termux", isInstalled("com.termux"));
+                o.put("store", isStore());
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
@@ -488,7 +497,7 @@ public class MainActivity extends AppCompatActivity {
             }).start();
         }
         // ---- In-app updater: https only, SHA-256 and signing-certificate checked before Android's own installer opens ----
-        @JavascriptInterface public void updCheck(String url) {
+        @JavascriptInterface public void updCheck(String url) { if (isStore()) return;
             new Thread(() -> {
                 String res;
                 try {
@@ -501,7 +510,7 @@ public class MainActivity extends AppCompatActivity {
                 js("window.__native('updchk'," + JSONObject.quote(res) + ")");
             }).start();
         }
-        @JavascriptInterface public void updInstall(String url, String sha, long versionCode) {
+        @JavascriptInterface public void updInstall(String url, String sha, long versionCode) { if (isStore()) return;
             new Thread(() -> {
                 try {
                     Uri u = Uri.parse(url); if (!"https".equals(u.getScheme())) throw new Exception("Update address must start with https://");
@@ -558,7 +567,7 @@ public class MainActivity extends AppCompatActivity {
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
-        @JavascriptInterface public boolean updOpenInstaller() {
+        @JavascriptInterface public boolean updOpenInstaller() { if (isStore()) return false;
             try { java.io.File f = pendingApk(); if (f == null || !apkIsNewer(f)) return false;
                 if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) { runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { } }); return true; }
                 runOnUiThread(() -> { try { launchInstaller(f); } catch (Exception e) { } }); return true; } catch (Exception e) { return false; }
@@ -629,7 +638,7 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(i); return true;
             } catch (Exception e) { return false; }
         }
-        @JavascriptInterface public void termInstall(String url, String sha) {
+        @JavascriptInterface public void termInstall(String url, String sha) { if (isStore()) return;
             new Thread(() -> {
                 try {
                     Uri u = Uri.parse(url); String h = u.getHost(); String pth = u.getPath() == null ? "" : u.getPath();
@@ -670,7 +679,7 @@ public class MainActivity extends AppCompatActivity {
         }
         /** true if a verified terminal APK newer than the installed terminal is on disk. */
         @JavascriptInterface public boolean termHavePending() { return termPending() != null; }
-        @JavascriptInterface public boolean termOpenInstaller() {
+        @JavascriptInterface public boolean termOpenInstaller() { if (isStore()) return false;
             try { final java.io.File f = termPending(); if (f == null) return false; runOnUiThread(() -> { try { launchInstaller(f); } catch (Exception e) { } }); return true; } catch (Exception e) { return false; }
         }
         @JavascriptInterface public void openJupyter(String url) {

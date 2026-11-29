@@ -9,6 +9,13 @@ android {
         versionCode 40
         versionName "2.9.20"
     }
+    // Two flavors, same package and code. github = the build published on GitHub (in-app updater, Terminal installer,
+    // REQUEST_INSTALL_PACKAGES). store = for app stores such as F-Droid: no updater, no installer permission.
+    flavorDimensions "dist"
+    productFlavors {
+        github { dimension "dist" }
+        store { dimension "dist" }
+    }
     // Signing is optional: with DL_KEYSTORE and DL_STORE_PASS set, the release APK is signed with the
     // maintainer key. Without them (F-Droid, clean checkout) the release APK is built unsigned.
     def dlKeystore = System.getenv("DL_KEYSTORE")
