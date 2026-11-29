@@ -8,6 +8,10 @@ on:
         description: Release tag
         required: true
         default: v2.8.4
+      src_tag:
+        description: Optional name for the source tag (default src-<tag>)
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -21,19 +25,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          SRC_TAG: ${{ inputs.src_tag }}
         run: |
           if gh release download "$TAG" --pattern datalab-source.zip --dir /tmp/imp; then
             unzip -q -o /tmp/imp/datalab-source.zip -x '.github/*'
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            ST="${SRC_TAG:-src-$TAG}"
             git add -A
             git commit -m "Import source for $TAG" || echo "nothing to commit"
             git push origin HEAD:main
-            if git ls-remote --exit-code --tags origin "refs/tags/src-$TAG" >/dev/null 2>&1; then
-              echo "Tag src-$TAG already exists, leaving it."
+            if git ls-remote --exit-code --tags origin "refs/tags/$ST" >/dev/null 2>&1; then
+              echo "Tag $ST already exists, leaving it."
             else
-              git tag "src-$TAG"
-              git push origin "src-$TAG"
+              git tag "$ST"
+              git push origin "$ST"
             fi
           else
             echo "No datalab-source.zip in this release, skipping."
