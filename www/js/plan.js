@@ -29,7 +29,7 @@ export function planHeader(ctx, a) {
   const est = all.reduce((n, s) => n + (s.state === 'done' ? 0 : (s.hours ?? s.est ?? 0)), 0);
   const pk = (ctx.state.packs || {}).myplan;
   return `${v.banner ? `<div class="card sm" style="padding:10px 14px;line-height:1.6;border-color:${col}">${E(v.banner)}</div>` : ''}
-  ${v.curve ? `<div class="card" style="padding:12px 14px"><div class="row" style="align-items:center"><b class="grow sm">Overall progress</b><span class="mu xs">${all.filter(s => s.state === 'done').length}/${all.filter(s => s.state !== 'skipped').length} tasks${est ? ' · about ' + (Math.round(est * 2) / 2) + ' h left' : ''}</span></div><div style="color:var(--mu)">${curveSvg(all, col)}</div></div>` : ''}
+  ${v.curve ? `<div class="card" style="padding:12px 14px"><div class="row" style="align-items:center"><b class="grow sm">Overall progress</b><span class="mu xs">${all.filter(s => s.state === 'done').length}/${all.filter(s => s.state !== 'skipped').length} tasks${v.hours && est ? ' · about ' + (Math.round(est * 2) / 2) + ' h left' : ''}</span></div><div style="color:var(--mu)">${curveSvg(all, col)}</div></div>` : ''}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><span class="btn sm" data-act="plancheck">${ic('run')}Check for plan update</span><span class="mu xs grow" id="plan-st">${pk ? 'Plan version ' + pk.version + (ctx.state.meta && ctx.state.meta.planChecked ? ' · checked ' + new Date(ctx.state.meta.planChecked).toLocaleString() : '') : ''}</span></div>`;
 }
 export function planModExtra(ctx, a, m) {

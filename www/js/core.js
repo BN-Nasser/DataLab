@@ -1,7 +1,7 @@
 // Core data layer: key-value storage, state, template merge, progress, backup format.
 // Pure logic (no DOM) so it can be tested in Node.
 
-export const APP_VERSION = '2.9.20';
+export const APP_VERSION = '2.9.21';
 export const SCHEMA_VERSION = 1;
 
 // ---------- KV storage (IndexedDB in the app, Map in tests) ----------
