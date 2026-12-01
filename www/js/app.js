@@ -1,5 +1,6 @@
 import * as C from './core.js';
 import { TEMPLATES, ROTATION_DEFAULT } from './templates.js';
+import { renderProjects } from './projects.js';
 import { t, setLang, getLang } from './i18n.js';
 import { esc, ic, $, $$, COLORS, toast, sheet, makeBridge, fmtDate, download } from './util.js';
 import { renderSql } from './sqlstudio.js';
@@ -12,7 +13,8 @@ import { openGithub } from './gh.js';
 import { acState } from './ac.js';
 import { updateCard, bindUpdate, autoCheck, updateBanner, updateIcon } from './upd.js';
 import { installGlobalErrors } from './errui.js';
-import { renderLesson, hasLesson, lessonProgress, lessonCount } from './learn.js';
+import { PDFS } from './chapters_pdf.js';
+import { renderLesson, hasLesson, lessonProgress, lessonCount, groupProgress, progText } from './learn.js';
 import { readPackFile, applyPack } from './packs.js';
 import { THEMES } from './themes.js';
 import { planHeader, planModExtra, planOpenInitial, stepExtra, ensureBundled, bindPlan, autoCheck as planAutoCheck, checkRemote, planHomeCard } from './plan.js';
@@ -24,6 +26,7 @@ import { downloadsHtml, mountDownloads } from './downloads.js';
 import { initKeyboard } from './kbd.js';
 
 const B = makeBridge();
+B.on('pdfget', v => { let d; try { d = JSON.parse(v); } catch (e) { return; } const k = d.id; if (!PDFS[k]) return; if (d.err) { PDFST[k] = { err: d.err }; shell(); } else if (d.done) { PDFST[k] = { done: true, uri: d.uri }; shell(); } });
 const ctx = { B, esc, ic, t, toast, sheet, C, TEMPLATES, ui: { tab: 'home', area: null, open: {}, view: {} } };
 window.__ctx = ctx;
 let kv, state, saveTimer, backupTimer, lastBackupWrite = 0;
@@ -88,8 +91,8 @@ function applyTheme() {
 ctx.applyTheme = applyTheme;
 
 // ---------- shell ----------
-const TABS = [['home', 'today', 'plan'], ['sql', 'sql', 'sql'], ['nb', 'notebook', 'nb'], ['jup', 'folder', 'plan'], ['lx', 'linux', 'lx'], ['data', 'data', 'data']];
-const TABNAME = { home: 'home', sql: 'sql', nb: 'python', jup: 'jupTab', lx: 'linux', data: 'data' };
+const TABS = [['home', 'today', 'plan'], ['proj', 'cards', 'plan'], ['sql', 'sql', 'sql'], ['nb', 'notebook', 'nb'], ['jup', 'folder', 'plan'], ['lx', 'linux', 'lx'], ['data', 'data', 'data']];
+const TABNAME = { proj: 'projects', home: 'home', sql: 'sql', nb: 'python', jup: 'jupTab', lx: 'linux', data: 'data' };
 function shell() {
   const tab = ctx.ui.tab;
   $('#app').innerHTML = `<div class="app"><div id="main" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
@@ -97,6 +100,7 @@ function shell() {
   const main = $('#main'); ctx.main = main;
   if (ctx.ui.lesson && tab === 'home') renderLesson(ctx, main, ctx.ui.lesson);
   else if (tab === 'home') ctx.ui.area ? renderArea(main) : renderHome(main);
+  else if (tab === 'proj') renderProjects(ctx, main);
   else if (tab === 'sql') renderSql(ctx, main);
   else if (tab === 'nb') renderPython(ctx, main);
   else if (tab === 'jup') renderJupyter(ctx, main);
@@ -119,7 +123,8 @@ ctx.hasFolder = () => !!(B.info() || {}).hasFolder;
 ctx.go = (tab, extra = {}) => { Object.assign(ctx.ui, { tab }, extra); shell(); };
 
 window.__back = () => {
-  if (ctx.ui.lesson) { ctx.ui.lesson = null; shell(); return true; }
+  if (ctx.ui.lesson) { ctx.ui.lesson = null; if (ctx.ui.fromProj) { ctx.ui.fromProj = false; ctx.go('proj'); } else shell(); return true; }
+  if (ctx.ui.tab === 'proj' && ctx.ui.ptopic) { ctx.ui.ptopic = null; shell(); return true; }
   if (document.querySelector('.sheetm')) { document.querySelector('.sheetm').remove(); return true; }
   if (ctx.ui.tab === 'settings') { ctx.go('home'); return true; }
   if (ctx.ui.tab === 'home' && ctx.ui.area) { ctx.ui.area = null; shell(); return true; }
@@ -190,7 +195,7 @@ function rotationLine() {
 function areaCard(a, armyOn) {
   const p = C.areaProgress(a, armyOn);
   return `<div class="card" data-act="area" data-v="${esc(a.id)}" style="--c:var(--${a.color});padding:12px;cursor:pointer"><div class="row" style="margin-bottom:10px"><span style="color:var(--c)">${ic(a.icon, 'glow')}</span><b class="grow sm">${esc(a.name)}</b></div>
-  <div class="row"><div class="ring" style="--p:${p.pct};--c:var(--${a.color})"><b>${p.done}/${p.counted}</b></div><div style="font-size:12px;line-height:1.5"><b style="font-size:15px">${p.left} ${esc(t('left'))}</b><br><span class="mu">${a.modules.length} ${esc(t('modules'))}</span></div></div></div>`;
+  <div class="row"><div class="ring" style="--p:${p.pct};--c:var(--${a.color})"><b>${p.done}/${p.counted}</b></div><div style="font-size:12px;line-height:1.5"><b style="font-size:15px">${p.left} ${esc(t('left'))}</b><br><span class="mu">${a.modules.length} ${esc(t('modules'))}</span>${courseEx(a)}</div></div></div>`;
 }
 
 // ---------- Area / roadmap ----------
@@ -211,9 +216,21 @@ function modHtml(a, m, armyOn, col) {
   const mp = C.moduleProgress(m); const open = ctx.ui.open[m.id];
   const steps = m.steps.filter(s => !armyOn || s.army);
   if (armyOn && !steps.length) return '';
-  return `<div class="mod"><div class="mh" data-act="togmod" data-v="${esc(m.id)}"><div class="ring" style="--p:${mp.pct};--c:${col};width:38px;height:38px;font-size:10px"><b>${mp.done}/${mp.counted}</b></div><div class="grow"><b class="sm">${esc(m.title)}</b><div class="mu xs">${mp.left} ${esc(t('left'))}</div>${a.id === 'myplan' ? planModExtra(ctx, a, m) : ''}</div><span class="iconbtn" style="width:34px;height:34px" data-act="modmenu" data-v="${esc(m.id)}">${ic('edit')}</span>${ic(open ? 'up' : 'down')}</div>
-  ${open ? `<div class="steps">${m.goal ? `<div class="sm" style="padding:4px 2px 8px;line-height:1.6">${esc(m.goal)}</div>` : ''}${m.deliverable ? `<div class="mu xs" style="padding:0 2px 8px;line-height:1.6">${esc(m.deliverable)}</div>` : ''}${steps.map(s => stepHtml(s, col)).join('')}<div class="step"><span class="btn sm ghost" data-act="addstep" data-v="${esc(m.id)}">${ic('plus')}${esc(t('addStep'))}</span></div></div>` : ''}</div>`;
+  return `<div class="mod"><div class="mh" data-act="togmod" data-v="${esc(m.id)}"><div class="ring" style="--p:${mp.pct};--c:${col};width:38px;height:38px;font-size:10px"><b>${mp.done}/${mp.counted}</b></div><div class="grow"><b class="sm">${esc(m.title)}</b><div class="mu xs">${mp.left} ${esc(t('left'))}</div>${chapEx(m)}${a.id === 'myplan' ? planModExtra(ctx, a, m) : ''}</div><span class="iconbtn" style="width:34px;height:34px" data-act="modmenu" data-v="${esc(m.id)}">${ic('edit')}</span>${ic(open ? 'up' : 'down')}</div>
+  ${open ? `<div class="steps">${m.goal ? `<div class="sm" style="padding:4px 2px 8px;line-height:1.6">${esc(m.goal)}</div>` : ''}${m.deliverable ? `<div class="mu xs" style="padding:0 2px 8px;line-height:1.6">${esc(m.deliverable)}</div>` : ''}${pdfRow(m)}${steps.map(s => stepHtml(s, col)).join('')}<div class="step"><span class="btn sm ghost" data-act="addstep" data-v="${esc(m.id)}">${ic('plus')}${esc(t('addStep'))}</span></div></div>` : ''}</div>`;
 }
+function courseEx(a) { const ids = a.modules.flatMap(m => m.steps.map(s => s.id)).filter(hasLesson); if (!ids.length) return ''; const p = groupProgress(ctx, ids); return `<br><span class="okc">Exercises: ${esc(progText(p))}</span>`; }
+const PDFST = {};
+function pdfRow(m) {
+  const info = PDFS[m.id]; if (!info) return '';
+  const st = PDFST[m.id] || {}; const kb = Math.max(1, Math.round(info.b / 1000));
+  let right;
+  if (st.busy) right = `<span class="mu xs">Downloading…</span>`;
+  else if (st.done) right = `<span class="btn sm" data-act="pdfopen" data-v="${esc(m.id)}">Open PDF</span>`;
+  else right = `<span class="btn sm ghost" data-act="pdfget" data-v="${esc(m.id)}">${st.err ? 'Try again' : 'Download PDF'}</span>`;
+  return `<div class="row" style="padding:6px 2px 10px;gap:8px;align-items:center"><div class="grow xs"><b>Chapter PDF</b> · ${kb} KB · English explanation with diagrams and an Arabic summary<div class="mu">Read it, then solve this chapter's exercises here in order.${st.done ? ' Saved in Downloads/DataLab.' : ''}</div>${st.err ? `<div class="err">${esc(st.err)}</div>` : ''}</div>${right}</div>`;
+}
+function chapEx(m) { const ids = m.steps.map(s => s.id).filter(hasLesson); if (!ids.length) return ''; const p = groupProgress(ctx, ids); return `<div class="xs" style="color:var(--lx)">Exercises: ${esc(progText(p))}</div>`; }
 function practiceChip(id) { const p = lessonProgress(ctx, id); return `<span class="chip prac" data-act="lesson" data-v="${esc(id)}" style="--c:var(--lx);cursor:pointer;flex:none">${ic('run')}${p.done}/${p.total}</span>`; }
 function stepHtml(s, col) {
   const cb = s.state === 'done' ? 'd' : s.state === 'doing' ? 'p' : '';
@@ -291,6 +308,13 @@ function renderSettings(el) {
    <div id="tok-status" class="sm"></div><input class="inp" id="s-token" type="password" autocomplete="off" placeholder="${esc(t('token'))}">
    <div class="row" style="flex-wrap:wrap"><span class="btn sm" data-act="savetoken">${ic('lock')}${esc(t('saveToken'))}</span><span class="btn sm danger" data-act="rmtoken">${esc(t('removeToken'))}</span><span class="btn sm" data-act="ghtools">${ic('link')}GitHub tools</span></div>
    <div class="mu xs" style="line-height:1.6">The token is stored encrypted with the Android Keystore. It is never shown again, never backed up and sent only to api.github.com by the Android side, and only when you use GitHub tools.</div></div>
+  <div class="card sec" id="ai-card"><div class="lbl">AI providers (optional, free keys)</div>
+   <div class="mu xs" style="line-height:1.6">Projects that use a language model run on the built-in offline SIMULATED model with no key. If you add a free key, they can call a real model instead. You can add several keys. Order: Gemini 3.5 Flash-Lite (free tier) keys first, then Groq keys, then the offline model. Real calls are NOT RUN until you add a key and have internet. The key stays on this phone, is never backed up, never shown again, and is sent only to the provider you add it for.</div>
+   <div id="ai-status" class="sm"></div>
+   <input class="inp" id="ai-gemini" type="password" autocomplete="off" placeholder="Gemini key (Google AI Studio)">
+   <div class="row" style="flex-wrap:wrap"><span class="btn sm" data-act="aisave" data-v="gemini">${ic('lock')}Add Gemini key</span></div>
+   <input class="inp" id="ai-groq" type="password" autocomplete="off" placeholder="Groq key (console.groq.com)">
+   <div class="row" style="flex-wrap:wrap"><span class="btn sm" data-act="aisave" data-v="groq">${ic('lock')}Add Groq key</span></div></div>
   ${terminalCardHtml()}
   ${offlineCardHtml()}
   <div class="card sec"><div class="lbl">Offline and safety</div><div class="row" style="flex-wrap:wrap;gap:8px"><span class="btn sm" data-act="offline">Get ready for offline</span><span class="btn sm ghost" data-act="drill">Offline drill</span><span class="btn sm ghost" data-act="restoretest">Restore test</span></div><div class="row" style="margin-top:10px;align-items:center"><div class="grow sm">Start here card on Home<div class="mu xs">A suggestion of the next 3 steps. Off by default.</div></div><span class="sw ${state.settings.startHere ? 'on' : ''}" data-act="starthere"></span></div></div>
@@ -300,7 +324,15 @@ function renderSettings(el) {
   </div>`;
   renderSettingsStatus(); bindUpdate(ctx); mountDownloads(el, ctx); mountTerminalCard(el, ctx); mountUpdateRows(el, ctx); mountOfflineCard(el, ctx);
 }
+function aiKeys() { let k = {}; try { k = JSON.parse(localStorage.getItem('dl_ai_keys') || '{}'); } catch (e) { } for (const p of ['gemini', 'groq']) k[p] = Array.isArray(k[p]) ? k[p].filter(Boolean) : (k[p] ? [k[p]] : []); return k; }
+function saveAi(k) { localStorage.setItem('dl_ai_keys', JSON.stringify(k)); }
+function paintAi() {
+  const k = aiKeys(), el = $('#ai-status'); if (!el) return; const nm = { gemini: 'Gemini', groq: 'Groq' };
+  const rows = ['gemini', 'groq'].flatMap(p => k[p].map((_, i) => `<div class="row" style="margin:4px 0"><div class="grow sm">${nm[p]} key ${i + 1} saved</div><span class="btn sm danger" data-act="aiclear" data-v="${p}:${i}">Remove</span></div>`));
+  el.innerHTML = rows.length ? rows.join('') + '<div class="mu xs" style="line-height:1.6">Order used: all Gemini keys, then all Groq keys. If a key fails or runs out of quota, the next one is tried. The offline SIMULATED model answers last.</div>' : 'No key saved. Projects use the offline SIMULATED model.';
+}
 function renderSettingsStatus() {
+  paintAi();
   const info = B.info(); const bs = $('#bk-status'); if (bs) bs.innerHTML = `Folder: <b class="${info.hasFolder ? 'okc' : 'err'}">${info.hasFolder ? 'chosen' : 'not chosen'}</b><br>${esc(t('lastBackup'))}: ${state.meta.lastBackupAt ? esc(fmtDate(state.meta.lastBackupAt)) : esc(t('never'))}`;
   const pl = $('#pk-list'); if (pl) { const ps = Object.entries(state.packs || {}); pl.innerHTML = ps.length ? ps.map(([id, p]) => `<div>${esc(p.title)} <span class="mu xs">v${p.version}</span></div>`).join('') : '<span class="mu">No packs installed</span>'; }
   const ts = $('#tok-status'); if (ts) ts.innerHTML = B.secretHas('github') ? `<span class="okc">${esc(t('tokenSet'))}</span>` : `<span class="mu">${esc(t('tokenNone'))}</span>`;
@@ -329,7 +361,10 @@ document.addEventListener('click', async e => {
   else if (act === 'quiz') { document.querySelectorAll('.sheetm').forEach(x => x.remove()); openQuiz(ctx, v || null); }
   else if (act === 'free') { if (v === 'sql' || v === 'lx') ctx.go(v); else { setPySeg(v); ctx.go('nb'); } }
   else if (act === 'review') { document.querySelectorAll('.sheetm').forEach(x => x.remove()); openReview(ctx); }
-  else if (act === 'lessonback') { ctx.ui.lesson = null; shell(); }
+  else if (act === 'lessonback') { ctx.ui.lesson = null; if (ctx.ui.fromProj) { ctx.ui.fromProj = false; ctx.go('proj'); } else shell(); }
+  else if (act === 'ptopic') { ctx.ui.ptopic = v; shell(); }
+  else if (act === 'ptopicback') { ctx.ui.ptopic = null; shell(); }
+  else if (act === 'plesson') { e.stopPropagation(); ctx.ui.fromProj = true; ctx.ui.tab = 'home'; ctx.ui.lesson = v; shell(); }
   else if (act === 'focus') { openFocus(); }
   else if (act === 'plancheck') { checkRemote(ctx, { manual: true }); }
   else if (act === 'search') { openSearch(ctx); }
@@ -343,6 +378,8 @@ document.addEventListener('click', async e => {
     if (dark) { state.settings.lastDark = cur; state.settings.theme = state.settings.lastLight || 'light'; } else { state.settings.lastLight = cur; state.settings.theme = state.settings.lastDark || 'midnight'; }
     applyTheme(); save(); shell(); toast(dark ? 'Light theme' : 'Dark theme'); }
   else if (act === 'army') { state.settings.armyFilter = !state.settings.armyFilter; save(); shell(); }
+  else if (act === 'pdfget') { const info = PDFS[v]; if (!info) return; if (!B.pdfGet) { PDFST[v] = { err: 'Downloading works in the Android app.' }; shell(); return; } PDFST[v] = { busy: true }; B.pdfGet(v, info.id, info.sha, info.f); shell(); }
+  else if (act === 'pdfopen') { const st = PDFST[v]; if (st && st.uri && !B.pdfOpen(st.uri)) { PDFST[v] = { ...st, err: 'No PDF app found. The file is in Downloads/DataLab.' }; shell(); } }
   else if (act === 'togmod') { if (e.target.closest('[data-act="modmenu"]')) return; ctx.ui.open[v] = !ctx.ui.open[v]; shell(); }
   else if (act === 'modmenu') { e.stopPropagation(); modMenu(a.id, v); }
   else if (act === 'tick') { const f = C.findStep(a, v); f.s.state = f.s.state === 'done' ? 'todo' : 'done'; if (f.s.state === 'done') f.s.at = Date.now(); else delete f.s.at; touch(a, v); save(); shell(); }
@@ -366,6 +403,8 @@ document.addEventListener('click', async e => {
   else if (act === 'restorelist') restoreList();
   else if (act === 'exportbk') ctx.exportBackupFile();
   else if (act === 'importbk') pickFileText(async txt => { try { const meta = await ctx.applyBackupText(txt); toast('Restored ' + (meta.summary ? meta.summary.stepsDone + ' steps done' : '')); shell(); } catch (er) { toast(er.message); } });
+  else if (act === 'aisave') { const inp = $('#ai-' + v); const val = inp.value.trim(); if (!val) return toast('Paste your key first'); const k = aiKeys(); if (k[v].includes(val)) { inp.value = ''; return toast('That key is already saved'); } k[v].push(val); saveAi(k); inp.value = ''; paintAi(); toast('Key added on this phone'); }
+  else if (act === 'aiclear') { const [p, i] = v.split(':'); const k = aiKeys(); k[p].splice(+i, 1); saveAi(k); paintAi(); toast('Key removed'); }
   else if (act === 'savetoken') { const tk = $('#s-token').value.trim(); if (!tk) return toast('Paste your token first'); B.secretSet('github', tk); $('#s-token').value = ''; renderSettingsStatus(); toast('Token saved'); }
   else if (act === 'ghtools') openGithub();
   else if (act === 'rmtoken') { if (confirm(t('removeToken') + '?')) { B.secretSet('github', ''); renderSettingsStatus(); toast('Token removed'); } }

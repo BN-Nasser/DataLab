@@ -6,7 +6,8 @@ import { BANK3 } from './bank3.js';
 import { BANK4 } from './bank4.js';
 import { BANK5 } from './bank5.js';
 import { BANK6 } from './bank6.js';
-const BANK = [...BANK1, ...BANK2, ...BANK3, ...BANK4, ...BANK5, ...BANK6].map(([deck, q, a, ...w]) => ({ deck, q, a, w, id: 'q' + checksum(q) }));
+import { BANK7 } from './bank7.js';
+const BANK = [...BANK1, ...BANK2, ...BANK3, ...BANK4, ...BANK5, ...BANK6, ...BANK7].map(([deck, q, a, ...w]) => ({ deck, q, a, w, id: 'q' + checksum(q) }));
 const BUILTIN = [
   ['Python', 'What does len([3, 5, 7]) return?', '3, the number of items.'], ['Python', 'How do you get the last item of a list `a`?', 'a[-1]'],
   ['Python', 'What is an f-string?', 'Text with values inside braces: f"{name} is {age}".'], ['Python', 'What does `dict.get(k)` do differently from `dict[k]`?', 'It returns None (or a default) instead of raising KeyError.'],

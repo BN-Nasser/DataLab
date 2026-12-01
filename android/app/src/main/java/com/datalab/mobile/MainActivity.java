@@ -510,6 +510,59 @@ public class MainActivity extends AppCompatActivity {
                 js("window.__native('updchk'," + JSONObject.quote(res) + ")");
             }).start();
         }
+        // ---- chapter PDFs: public Google Drive file (anyone with the link), fetched straight to the phone's Downloads/DataLab ----
+        @JavascriptInterface public void pdfGet(String id, String fileId, String sha, String name) {
+            new Thread(() -> {
+                try {
+                    if (fileId == null || !fileId.matches("[A-Za-z0-9_-]{10,80}")) throw new Exception("Bad file id");
+                    if (name == null || !name.matches("[A-Za-z0-9._-]{3,100}\\.pdf")) throw new Exception("Bad file name");
+                    java.io.File dir = new java.io.File(getCacheDir(), "pdf"); dir.mkdirs();
+                    java.io.File part = new java.io.File(dir, name + ".part");
+                    String url = "https://drive.usercontent.google.com/download?id=" + fileId + "&export=download&confirm=t";
+                    String cookie = null; boolean ok = false; String lastErr = "";
+                    for (int attempt = 0; attempt < 3 && !ok; attempt++) {
+                        java.net.URL uu = new java.net.URL(url);
+                        String host = uu.getHost(); if (!"https".equals(uu.getProtocol()) || !(host.equals("drive.usercontent.google.com") || host.equals("drive.google.com"))) throw new Exception("Blocked address");
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) uu.openConnection(); c.setConnectTimeout(20000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                        if (cookie != null) c.setRequestProperty("Cookie", cookie);
+                        int rc = c.getResponseCode(); if (rc != 200) { lastErr = "HTTP " + rc; continue; }
+                        String ct = String.valueOf(c.getContentType()).toLowerCase();
+                        if (ct.contains("text/html")) {
+                            // Drive's "can't scan for viruses" / confirm page: read the form and repeat with its fields.
+                            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; try (java.io.InputStream in = c.getInputStream()) { while ((n = in.read(b)) > 0 && bo.size() < 400000) bo.write(b, 0, n); }
+                            String html = bo.toString("UTF-8");
+                            java.util.regex.Matcher fm = java.util.regex.Pattern.compile("<form[^>]*action=\"([^\"]+)\"").matcher(html);
+                            if (!fm.find()) { lastErr = "Drive returned a page instead of the file (the file may not be shared as anyone with the link)"; break; }
+                            StringBuilder q = new StringBuilder(); java.util.regex.Matcher im = java.util.regex.Pattern.compile("<input[^>]*type=\"hidden\"[^>]*name=\"([^\"]+)\"[^>]*value=\"([^\"]*)\"").matcher(html);
+                            while (im.find()) { if (q.length() > 0) q.append('&'); q.append(java.net.URLEncoder.encode(im.group(1), "UTF-8")).append('=').append(java.net.URLEncoder.encode(im.group(2).replace("&amp;", "&"), "UTF-8")); }
+                            String act = fm.group(1).replace("&amp;", "&"); url = act + (act.contains("?") ? "&" : "?") + q;
+                            java.util.List<String> ck = c.getHeaderFields().get("Set-Cookie"); if (ck != null && !ck.isEmpty()) { StringBuilder cs = new StringBuilder(); for (String x : ck) { if (cs.length() > 0) cs.append("; "); cs.append(x.split(";")[0]); } cookie = cs.toString(); }
+                            continue;
+                        }
+                        long total = c.getContentLengthLong(), got = 0, last = 0;
+                        try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream fo = new java.io.FileOutputStream(part)) {
+                            byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) { fo.write(b, 0, n); got += n; if (got - last > 300000) { last = got; js("window.__native('pdfget'," + JSONObject.quote(new JSONObject().put("id", id).put("bytes", got).put("total", total).toString()) + ")"); } }
+                        }
+                        ok = true;
+                    }
+                    if (!ok) throw new Exception(lastErr.isEmpty() ? "Could not download the file" : lastErr);
+                    byte[] head = new byte[5]; try (java.io.FileInputStream fi = new java.io.FileInputStream(part)) { fi.read(head); }
+                    if (!new String(head, "ISO-8859-1").startsWith("%PDF")) { part.delete(); throw new Exception("The downloaded file is not a PDF. Discarded."); }
+                    if (!sha256Of(part).equalsIgnoreCase(sha)) { part.delete(); throw new Exception("Checksum does not match. Download discarded."); }
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name); cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/pdf"); cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/DataLab");
+                    Uri existing = null; try (android.database.Cursor cu = getContentResolver().query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{android.provider.MediaStore.Downloads._ID}, android.provider.MediaStore.Downloads.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.Downloads.RELATIVE_PATH + " LIKE ?", new String[]{name, "Download/DataLab%"}, null)) { if (cu != null && cu.moveToFirst()) existing = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cu.getLong(0)); }
+                    if (existing != null) getContentResolver().delete(existing, null, null);
+                    Uri dst = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv); if (dst == null) throw new Exception("Could not create the file in Downloads");
+                    try (java.io.InputStream in = new java.io.FileInputStream(part); OutputStream out = getContentResolver().openOutputStream(dst)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n); }
+                    part.delete();
+                    js("window.__native('pdfget'," + JSONObject.quote(new JSONObject().put("id", id).put("done", true).put("uri", dst.toString()).put("path", "Download/DataLab/" + name).toString()) + ")");
+                } catch (Exception e) { try { js("window.__native('pdfget'," + JSONObject.quote(new JSONObject().put("id", id).put("err", String.valueOf(e.getMessage())).toString()) + ")"); } catch (Exception x) { } }
+            }).start();
+        }
+        @JavascriptInterface public boolean pdfOpen(String uri) {
+            try { Uri u = Uri.parse(uri); if (!"content".equals(u.getScheme())) return false; Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); return true; } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public void updInstall(String url, String sha, long versionCode) { if (isStore()) return;
             new Thread(() -> {
                 try {

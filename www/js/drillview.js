@@ -1,5 +1,7 @@
 // Python / NumPy / pandas drills: one exercise each, checked in the real Pyodide (REAL). Progress is saved with the lessons.
-import { DRILLS as PYD } from './drills.js';
+import { DRILLS as PYD0 } from './drills.js';
+import { DRILLS_LANG } from './drills_lang.js';
+const PYD = [...PYD0, ...DRILLS_LANG];
 import { SQLDRILLS } from './sqldrills.js';
 import { pyExercise, sqlExercise, exDone } from './learn.js';
 import { esc as E } from './util.js';

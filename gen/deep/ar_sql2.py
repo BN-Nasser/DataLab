@@ -1,0 +1,20 @@
+AR = {}
+def A(k, title, pts):
+    AR[k] = f"**ملخص الفصل: {title}**\n\n" + "\n".join("- " + p for p in pts) + "\n"
+A('mysql:1','البدء مع MySQL',["MySQL يخزّن البيانات في جداول لها أعمدة بأنواع محددة: `INT` و`DECIMAL` و`VARCHAR` و`DATE`.","`SHOW TABLES` يعرض الجداول و`DESCRIBE` يعرض أعمدة جدول.","`CREATE TABLE` مع `AUTO_INCREMENT` و`PRIMARY KEY` و`NOT NULL` و`DEFAULT`.","محرك التخزين `InnoDB` يدعم المعاملات والمفاتيح الأجنبية. في التطبيق هذا الوضع محاكاة فوق SQLite وليس خادم MySQL حقيقيًا."])
+A('mysql:2','SELECT والتصفية',["`SELECT` و`FROM` و`AS` و`ORDER BY` و`LIMIT` تبني أبسط استعلام.","`WHERE` مع `AND` و`OR` و`IN` و`BETWEEN` و`LIKE` لتصفية الصفوف.","`NULL` يعني غير معروف: استخدم `IS NULL` وليس `= NULL`، و`IFNULL` لقيمة بديلة."])
+A('mysql:3','دوال MySQL',["النصوص: `CONCAT` و`UPPER` و`SUBSTRING`.","التواريخ: `YEAR` و`MONTH` و`DATEDIFF` و`DATE_FORMAT` برموز مثل `%Y` و`%m`.","`IF` و`CASE` لاتخاذ قرارات داخل الاستعلام."])
+A('mysql:4','التجميع',["`COUNT` و`SUM` و`AVG` تلخّص الصفوف، و`GROUP BY` تقسّمها إلى مجموعات.","`WHERE` يصفّي قبل التجميع و`HAVING` يصفّي بعده.","`GROUP_CONCAT` يجمع قيم المجموعة في نص واحد."])
+A('mysql:5','الربط بين الجداول',["`INNER JOIN` يُبقي الصفوف المتطابقة فقط، شرط الربط في `ON`.","`LEFT JOIN` يُبقي كل صفوف الجدول الأيسر.","للبحث عن صفوف بلا مقابل: `LEFT JOIN` ثم `WHERE` العمود الأيمن `IS NULL`."])
+A('mysql:6','الاستعلامات الفرعية وCTE ودوال النوافذ',["الاستعلام الفرعي `SELECT` داخل `SELECT`، مع `IN` أو مقارنة بقيمة واحدة.","`WITH` ينشئ جدولًا مؤقتًا مسمّى (يحتاج MySQL 8).","`ROW_NUMBER` و`RANK` مع `OVER` و`PARTITION BY` تضيف ترتيبًا دون دمج الصفوف."])
+A('mysql:7','تعديل البيانات',["`INSERT` و`UPDATE` و`DELETE`، ولا تنسَ `WHERE` حتى لا تتأثر كل الصفوف.","`ON DUPLICATE KEY UPDATE` يحدّث الصف إن وُجد تعارض في المفتاح وإلا يضيفه.","`REPLACE INTO` يحذف الصف القديم ويضيف الجديد."])
+A('mysql:8','تصميم الجداول',["`ALTER TABLE ... ADD COLUMN` يضيف عمودًا لجدول موجود.","القيود: `NOT NULL` و`UNIQUE` و`DEFAULT` و`CHECK`.","المفتاح الأجنبي يربط جدولًا بآخر، والتطبيع يخزّن كل معلومة مرة واحدة."])
+A('mysql:9','الفهارس',["الفهرس يسرّع البحث كفهرس الكتاب لكنه يبطّئ الكتابة قليلًا.","`CREATE INDEX` و`CREATE UNIQUE INDEX` و`SHOW INDEX`.","فهرس الأعمدة التي تستخدمها في `WHERE` و`JOIN` و`ORDER BY`. محاكاة: لا يطابق EXPLAIN خادم MySQL الحقيقي."])
+A('mysql:10','المعاملات والواجهات',["`START TRANSACTION` ثم `COMMIT` للحفظ أو `ROLLBACK` للتراجع.","`VIEW` استعلام محفوظ يُقرأ كجدول، ولا يحفظ نسخة من البيانات."])
+A('pgsql:1','الفروق عن MySQL',["`SERIAL` بدل `AUTO_INCREMENT`، والنصوص بعلامة اقتباس مفردة فقط، والأسماء بعلامات اقتباس مزدوجة.","`||` لدمج النصوص و`ILIKE` للمطابقة بدون حساسية لحالة الأحرف.","`RETURNING` يعيد الصفوف المتأثرة، و`LIMIT ... OFFSET` للتصفح.","التواريخ: `to_char` و`EXTRACT` و`INTERVAL`. والتحديث أو الإدراج بـ `ON CONFLICT`.","في التطبيق هذا الجزء حقيقي: PostgreSQL فعلية تعمل على الهاتف."])
+A('pgsql:2','أنواع وأدوات خاصة بـ PostgreSQL',["المصفوفات `ARRAY` و`= ANY()` و`JSONB` مع `->` و`->>`.","`generate_series` يولّد أرقامًا، و`DISTINCT ON` يختار أول صف لكل مجموعة، و`FILTER` يعدّ صفوفًا محددة."])
+A('pgsql:3','CTE والنوافذ',["`WITH` و`WITH RECURSIVE` ودوال النوافذ مثل `RANK() OVER (PARTITION BY ...)`."])
+A('pgsql:4','الفهارس',["الأنواع: B-tree وGIN وGiST وBRIN.","الفهرس الجزئي يغطي صفوفًا محددة بشرط `WHERE`.","`pg_indexes` يعرض الفهارس الموجودة."])
+A('pgsql:5','المعاملات',["في PostgreSQL حتى `CREATE TABLE` داخل المعاملة يمكن التراجع عنه، بعكس MySQL الذي يثبّته تلقائيًا."])
+A('pgsql:6','الدوال',["`CREATE FUNCTION` بلغة SQL أو `plpgsql` مع `IF` ومتغيرات، والجسم بين `$$`."])
+A('sql:19','ملخص SQLite',["SQLite قاعدة بيانات داخل ملف واحد بلا خادم، وأنواعها مرنة (`typeof`).","دمج النص بـ `||`، والتواريخ نصوص تُعالج بـ `strftime` و`date`.","`PRAGMA table_info` يعرض أعمدة الجدول، وهو مقابل DESCRIBE."])

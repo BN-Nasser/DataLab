@@ -18,7 +18,7 @@ background:radial-gradient(520px 300px at 85% -40px,rgba(34,211,238,.10),transpa
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;border:1px solid var(--c,var(--line));color:var(--c,var(--mu));background:color-mix(in srgb,var(--c,#888) 10%,transparent)}
 .badge-real{--c:var(--lx)}.badge-emu{--c:var(--nb)}.badge-ref{--c:var(--mu)}
 .nav{height:78px;margin-top:8px;background:rgba(14,21,36,.96);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:10px}
-.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mu);width:20%}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:var(--mu);flex:1;min-width:0;overflow:hidden;white-space:nowrap}
 .nav a.on{color:var(--c)}
 .nav a.on .ic{filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 12px color-mix(in srgb,var(--c) 55%,transparent))}
 .nav a.on::after{content:"";width:18px;height:3px;border-radius:3px;background:var(--c);margin-top:1px}

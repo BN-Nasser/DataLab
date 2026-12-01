@@ -1,7 +1,7 @@
 // UI strings. The interface is English only. Lesson and plan content may carry Arabic text of its own.
 const S = {
   en: {
-    home: 'Home', sql: 'SQL', notebook: 'Notebook', python: 'Python', jupTab: 'Jupyter', linux: 'Linux', data: 'Data', settings: 'Settings', overview: 'Overview',
+    home: 'Home', projects: 'Projects', sql: 'SQL', notebook: 'Notebook', python: 'Python', jupTab: 'Jupyter', linux: 'Linux', data: 'Data', settings: 'Settings', overview: 'Overview',
     left: 'left', done: 'done', modules: 'modules', steps: 'steps', continue: 'Continue where you stopped', recent: 'Recently touched', nothing: 'Nothing yet. Open an area and tick a step.',
     armyOnly: 'Army-friendly steps only', armyOn: 'Army filter on', armyOff: 'Army filter off', army: 'Army-friendly',
     todo: 'To do', doing: 'In progress', skipped: 'Skipped', add: 'Add', addStep: 'Add a step', addModule: 'Add a module', edit: 'Edit', del: 'Delete', cancel: 'Cancel', save: 'Save', split: 'Split', dup: 'Duplicate', moveUp: 'Move up', moveDown: 'Move down',

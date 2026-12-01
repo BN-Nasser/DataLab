@@ -77,11 +77,12 @@ export function ensurePack() {
   packP.catch(() => { packP = null; });
   return packP;
 }
+export function readKeys() { try { const k = JSON.parse(localStorage.getItem('dl_ai_keys') || '{}'); for (const p of Object.keys(k)) if (!Array.isArray(k[p])) k[p] = k[p] ? [k[p]] : []; return k; } catch (e) { return {}; } }
 export function pyRun(opts, o = {}) {
   const job = () => ensurePack().then(() => new Promise((ok, no) => {
     start();
     const id = ++R.id; R.cur = { id, o, ok, no };
-    const go = () => { if (R.cur && R.cur.id === id) R.w.postMessage({ t: 'run', id, ...opts }); };
+    const go = () => { if (R.cur && R.cur.id === id) R.w.postMessage({ t: 'run', id, keys: (/dl_llm/.test(opts.code || '') ? readKeys() : undefined), ...opts }); };
     if (R.info) go(); else { const prev = R.readyRes; R.readyRes = () => { R.readyRes = null; go(); if (prev) prev(); }; }
   }));
   const p = R.chain.then(job, job); R.chain = p.catch(() => { });

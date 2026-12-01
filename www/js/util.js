@@ -38,6 +38,7 @@ function makeBridge0() {
   let store = false; try { store = JSON.parse(A.info()).store === true; } catch (e) { }
   return {
     native: true, on, store,
+    pdfGet: typeof A.pdfGet === 'function' ? (id, fid, sha, name) => A.pdfGet(id, fid, sha, name) : null, pdfOpen: u => { try { return typeof A.pdfOpen === 'function' ? !!A.pdfOpen(u) : false; } catch (e) { return false; } },
     fetchText: typeof A.fetchText === 'function' ? (id, url) => A.fetchText(id, url) : null,
     freeBytes: () => { try { return +A.freeBytes(); } catch (e) { return -1; } },
     info: () => { try { return JSON.parse(A.info()); } catch (e) { return {}; } },
@@ -59,6 +60,7 @@ function makeBridge0() {
   }
   return {
     native: false, on, mock: true, store: false,
+    pdfGet: (id) => setTimeout(() => window.__native('pdfget', JSON.stringify({ id, done: true, uri: 'mock', path: 'Download/DataLab/mock.pdf' })), 30), pdfOpen: () => true,
     info: () => ({ package: 'browser', versionName: 'web', hasFolder: mem.folder, termux: false, model: 'browser' }),
     pickFolder: () => { mem.folder = true; setTimeout(() => window.__native('folder', 'mock-folder'), 10); },
     write: async (n, c) => { if (!mem.folder) return 'no-folder'; mem.files[n] = c; return 'ok'; },

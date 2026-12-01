@@ -72,7 +72,7 @@ export const UNSUPPORTED = [
   [/\bSHOW\s+(GLOBAL\s+|SESSION\s+)?(VARIABLES|STATUS|PROCESSLIST|ENGINES|GRANTS|PRIVILEGES|TABLE\s+STATUS|TRIGGERS|PROCEDURE|FUNCTION|EVENTS|MASTER|SLAVE|BINARY)\b/i, 'This SHOW command needs a real MySQL server and is not supported.'],
   [/\bLOAD\s+DATA\b|\bINTO\s+(OUTFILE|DUMPFILE)\b/i, 'LOAD DATA and INTO OUTFILE (server files) are not supported. Use INSERT.'], [/\bLOCK\s+TABLES\b|\bUNLOCK\s+TABLES\b|\bFOR\s+UPDATE\b|\bLOCK\s+IN\s+SHARE\b/i, 'Table and row locking is not supported.'],
   [/\bWITH\s+ROLLUP\b/i, 'WITH ROLLUP is not supported.'], [/(^|[^@\w])@\w+/i, 'User variables (@x) are not supported.'], [/\bALTER\s+TABLE\s+\S+\s+(MODIFY|CHANGE)\b/i, 'ALTER TABLE MODIFY / CHANGE is not supported. Create a new table and copy the data.'],
-  [/\bALTER\s+TABLE\s+\S+\s+AUTO_INCREMENT\b/i, 'ALTER TABLE ... AUTO_INCREMENT is not supported.'], [/\bPARTITION\s+BY\b/i, 'Partitions are not supported.'], [/\bSTRAIGHT_JOIN\b/i, 'STRAIGHT_JOIN is not supported.'],
+  [/\bALTER\s+TABLE\s+\S+\s+AUTO_INCREMENT\b/i, 'ALTER TABLE ... AUTO_INCREMENT is not supported.'], [/(\)|\bALTER\s+TABLE\s+\S+)\s*(ENGINE\s*=\s*\w+\s*)?PARTITION\s+BY\b/i, 'Table partitions are not supported.'], [/\bSTRAIGHT_JOIN\b/i, 'STRAIGHT_JOIN is not supported.'],
 ];
 const protect = (sql, fn) => { const st = []; const m = sql.replace(/'(?:[^'\\]|\\.|'')*'|"(?:[^"\\]|\\.)*"/g, x => { st.push(x); return '\u0001' + (st.length - 1) + '\u0002'; }); return fn(m).replace(/\u0001(\d+)\u0002/g, (_, i) => st[+i]); };
 const unq = s => s.replace(/^[`"]|[`"]$/g, '');
@@ -169,6 +169,7 @@ export function runMy(sql) {
   for (const p of parts) { try { const sp = special(p); if (sp) { sets.push(sp); continue; } const tr = translate(p); tr.notes.forEach(n => notes.includes(n) || notes.push(n)); const r = mdb.exec(tr.sql); if (r.length) sets.push(...r); else if (!/^\s*(SELECT|WITH|PRAGMA|EXPLAIN)\b/i.test(tr.sql)) { const n = mdb.getRowsModified(); sets.push({ columns: ['Result'], values: [[/^\s*(INSERT|UPDATE|DELETE|REPLACE)/i.test(tr.sql) ? `Query OK, ${n} row${n === 1 ? '' : 's'} affected` : 'Query OK']] }); } } catch (e) { const err = new Error(mapErr(e, p)); throw err; } }
   return { sets, notes };
 }
+export function runMyOn(db, sql) { const old = mdb; mdb = db; try { return runMy(sql); } finally { mdb = old; } }
 export function registerFuncs(db) { for (const [n, f] of Object.entries(FUNCS)) { if (f.length && !/\.\.\./.test(String(f).split('=>')[0])) { db.create_function(n, f); continue; } for (let k = 0; k <= 8; k++) { const g = (...a) => f(...a); Object.defineProperty(g, 'length', { value: k }); db.create_function(n, g); } } }
 async function open() { if (mdb) return mdb; lib = lib || await window.initSqlJs({ locateFile: f => 'vendor/' + f }); mdb = new lib.Database(); registerFuncs(mdb); return mdb; }
 export function __setTestDb(d) { mdb = d; }

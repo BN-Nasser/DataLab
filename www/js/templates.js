@@ -67,6 +67,7 @@ export const SQL = T('sql', 'SQL', 'sql', 'sql', 1, [
   ['pg', 'PostgreSQL specifics', ['Data types: arrays, JSONB', 'JSONB queries and indexes', 'Full-text search basics', 'pgvector basics (ties to mini-RAG)', 'psql commands (\\dt, \\d, \\l)']],
   ['py', 'SQL with Python', ['sqlite3 module', 'Parameterized queries and SQL injection ^', 'pandas read_sql and to_sql', 'SQLAlchemy basics', 'psycopg / asyncpg basics']],
   ['analytics', 'Analytics and interview practice', ['Cohort and retention queries', 'Funnel and conversion queries', 'Top N, gaps and islands patterns', 'Practice: 20 exercises from the SQL Academy', '50 SQL interview questions ^', 'Debug 10 broken queries']],
+  ['sqlite', 'SQLite in short (summary)', ['SQLite in one page: what is different', 'Dates, types and PRAGMA in SQLite']],
 ]);
 
 export const LINUX = T('linux', 'Linux', 'linux', 'linux', 1, [
@@ -190,7 +191,48 @@ export const FREELANCE = T('freelance', 'Freelance and interviews', 'file', 'bad
   ['interview', 'Interviews', ['SQL interview bank ^', 'Linux interview bank ^', 'ML and DL interview bank ^', 'GenAI and RAG interview bank ^', 'System design basics ^']],
 ]);
 
-export const TEMPLATES = [SETUP, SQL, LINUX, GIT, PYDATA, DOCKER, RAG, MLOPS, LLM, OCR, K8S, DEVOPS, FREELANCE];
+
+// ---- Added in 2.9.22: LangChain, LangGraph, LangSmith (real libraries, offline; models are fakes or SIMULATED). Steps match lessons_lang_*.js ----
+export const LANGCHAIN = T('langchain', 'LangChain', 'notebook', 'nb', 1, [
+  ['start', 'Foundations', ['What LangChain is', 'Messages and roles', 'Prompt templates', 'Output parsers']],
+  ['lcel', 'Chains with LCEL', ['The pipe operator (LCEL)', 'RunnableLambda and RunnablePassthrough', 'Parallel and branching', 'Batch and stream', 'Retries and fallbacks']],
+  ['tools', 'Structured output and tools', ['Structured output with Pydantic', 'Defining tools', 'Tool calling']],
+  ['rag', 'Retrieval (RAG)', ['Documents and chunking', 'Embeddings and a vector store', 'A RAG chain']],
+  ['mem', 'Memory and callbacks', ['Chat history', 'Callbacks: watching a chain run']],
+  ['real', 'Going real (optional)', ['Swapping in a real model']],
+]);
+export const LANGGRAPH = T('langgraph', 'LangGraph', 'notebook', 'nb', 1, [
+  ['basics', 'Graph basics', ['State and nodes', 'Edges: running nodes in order', 'Conditional edges and loops', 'Reducers: how updates are merged']],
+  ['agents', 'Agents', ['An agent loop built by hand', 'The ready-made agent: create_react_agent', 'Streaming what happens']],
+  ['memory', 'Memory and human in the loop', ['Checkpointers and threads', 'Human in the loop: interrupt and resume', 'Breakpoints and editing state']],
+  ['multi', 'Multi-step systems', ['Fan-out with Send (map-reduce)', 'Subgraphs', 'Routing with Command (a supervisor)']],
+]);
+export const LANGSMITH = T('langsmith', 'LangSmith', 'notebook', 'nb', 1, [
+  ['trace', 'Tracing', ['What LangSmith is, and your first trace', 'Nested runs: reading a trace tree', 'Tracing a LangChain chain', 'Errors, tags and metadata']],
+  ['eval', 'Evaluation', ['Datasets and examples', 'Writing evaluators', 'Running an experiment', 'Latency and cost from traces']],
+  ['cloud', 'The real cloud', ['Connecting to the real LangSmith (not run here)']],
+]);
+export const MYSQL = T('mysql', 'MySQL (default SQL course)', 'sql', 'sql', 1, [
+  ['intro', 'Getting started with MySQL', ['Databases, tables and MySQL data types', 'Creating tables: AUTO_INCREMENT, PRIMARY KEY, ENGINE']],
+  ['select', 'SELECT and filtering', ['SELECT, aliases, ORDER BY and LIMIT', 'WHERE, AND / OR, IN, BETWEEN and LIKE', 'NULL: IS NULL and IFNULL']],
+  ['funcs', 'MySQL functions', ['String functions: CONCAT, UPPER, SUBSTRING', 'Date functions: YEAR, MONTH, DATEDIFF, DATE_FORMAT', 'IF, CASE and IFNULL']],
+  ['agg', 'Aggregation', ['COUNT, SUM, AVG and GROUP BY', 'HAVING and GROUP_CONCAT']],
+  ['join', 'Joins', ['INNER JOIN', 'LEFT JOIN and finding missing rows']],
+  ['sub', 'Subqueries, CTEs and window functions', ['Subqueries: IN, EXISTS and scalar', 'WITH (CTE) in MySQL 8', 'Window functions: ROW_NUMBER and RANK']],
+  ['dml', 'Changing data', ['INSERT, UPDATE and DELETE', 'ON DUPLICATE KEY UPDATE and REPLACE']],
+  ['ddl', 'Table design', ['ALTER TABLE and constraints', 'Foreign keys and normalization']],
+  ['index', 'Indexes', ['Indexes: CREATE INDEX and SHOW INDEX']],
+  ['tx', 'Transactions and views', ['Transactions and views']],
+]);
+export const PGSQL = T('pgsql', 'PostgreSQL (differences from MySQL)', 'sql', 'sql', 1, [
+  ['diff', 'Differences from MySQL', ['Identity, types and quoting: MySQL vs PostgreSQL', 'ILIKE, LIMIT/OFFSET and RETURNING', 'Dates and times: INTERVAL, date_trunc, to_char', 'Upsert: ON CONFLICT (instead of ON DUPLICATE KEY UPDATE)']],
+  ['types', 'PostgreSQL-only types and tools', ['Arrays and JSONB', 'generate_series, DISTINCT ON and FILTER']],
+  ['sql', 'CTEs and windows', ['CTEs and window functions in PostgreSQL']],
+  ['idx', 'Indexes', ['Indexes and EXPLAIN in PostgreSQL']],
+  ['tx', 'Transactions', ['Transactions: DDL is transactional too']],
+  ['func', 'Functions', ['Functions in PL/pgSQL and SQL']],
+]);
+export const TEMPLATES = [SETUP, MYSQL, PGSQL, SQL, LINUX, GIT, PYDATA, DOCKER, RAG, MLOPS, LLM, OCR, K8S, DEVOPS, FREELANCE, LANGCHAIN, LANGGRAPH, LANGSMITH];
 
 // Course map (single source of truth from the plan), shown as notes in Overview > Plan.
 export const COURSE_ORDER = ['Linux', 'SQL', 'Docker', 'mini-RAG', 'Deployment and MLOps', 'Build an LLM', 'Arabic OCR', 'Temporal or Kubernetes (optional)'];

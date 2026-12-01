@@ -10,13 +10,23 @@ import { LESSONS_SH, mkShellSim } from './lessons_sh.js';
 import { LESSONS_GIT, mkGitSim } from './lessons_git.js';
 import { LESSONS_DK, mkDockerSim } from './lessons_dk.js';
 import * as Q from './sqlcore.js';
-import { LESSONS_SQL } from './lessons_sql.js';
+import { LESSONS_SQL, LESSONS_SQLITE } from './lessons_sql.js';
 import { AR } from './ar_lessons.js';
+import { runMyOn, registerFuncs as myFuncs } from './mysqlpane.js';
+import { getPg } from './pgpane.js';
+import { LESSONS_MY } from './lessons_my.js';
+import { LESSONS_PGX } from './lessons_pgx.js';
 import { getLang } from './i18n.js';
 import { LESSONS_CFG } from './lessons_cfg.js';
 import { LESSONS_K8S, mkKubeSim } from './lessons_k8s.js';
+import { LESSONS_LANGCHAIN } from './lessons_lang_a.js';
+import { LESSONS_LANGGRAPH } from './lessons_lang_b.js';
+import { LESSONS_LANGSMITH } from './lessons_lang_c.js';
+import { PROJ_A } from './projects_a.js';
+import { PROJ_B } from './projects_b.js';
+import { PROJ_C } from './projects_c.js';
 
-const ALL = [...LESSONS_PY, ...LESSONS_SH, ...LESSONS_GIT, ...LESSONS_DK, ...LESSONS_K8S, ...LESSONS_SQL, ...LESSONS_CFG];
+const ALL = [...LESSONS_PY, ...LESSONS_SH, ...LESSONS_GIT, ...LESSONS_DK, ...LESSONS_K8S, ...LESSONS_SQL, ...LESSONS_SQLITE, ...LESSONS_MY, ...LESSONS_PGX, ...LESSONS_CFG, ...LESSONS_LANGCHAIN, ...LESSONS_LANGGRAPH, ...LESSONS_LANGSMITH, ...PROJ_A, ...PROJ_B, ...PROJ_C];
 const BY = Object.fromEntries(ALL.map(l => [l.step, l]));
 // The GenAI lesson pack + its Arabic text are ~590KB of local lesson data. They load
 // AFTER first paint so app start stays fast on slow phones (bytes are bundled, so this
@@ -31,19 +41,28 @@ const startGai = () => Promise.all([import('./lessons_gai.js'), import('./ar_gai
 });
 if (document.readyState === 'complete') setTimeout(startGai, 0);
 else addEventListener('load', () => setTimeout(startGai, 0));
+export const projectList = () => ALL.filter(l => l.step.startsWith('proj.'));
 export const hasLesson = id => !!BY[id];
 export const lessonCount = areaId => ALL.filter(l => l.step.startsWith(areaId + '.')).length;
 const SIMS = { sh: mkShellSim, git: mkGitSim, docker: mkDockerSim, k8s: mkKubeSim };
-const ENG = { py: ['REAL', 'Python 3.12'], sh: ['SIMULATED', 'Linux shell'], git: ['SIMULATED', 'Git'], docker: ['SIMULATED', 'Docker'], k8s: ['SIMULATED', 'Kubernetes (kubectl)'], sql: ['REAL', 'SQLite'], cfg: ['CHECKED BY PATTERN', 'Config file'] };
+const ENG = { py: ['REAL', 'Python 3.12'], sh: ['SIMULATED', 'Linux shell'], git: ['SIMULATED', 'Git'], docker: ['SIMULATED', 'Docker'], k8s: ['SIMULATED', 'Kubernetes (kubectl)'], sql: ['REAL', 'SQLite'], my: ['SIMULATED', 'MySQL mode'], pg: ['REAL', 'PostgreSQL (PGlite)'], cfg: ['CHECKED BY PATTERN', 'Config file'] };
 import { openTerminalWith } from './term.js';
+import { DIAGS, DEEPS } from './diag_data.js';
 const sess = {}; // per-exercise runtime state (terminal sim, outputs)
 
 function learnState(ctx) { const s = ctx.state; if (!s.learn) s.learn = { done: {} }; return s.learn; }
 export const exDone = (ctx, id) => !!learnState(ctx).done[id];
-export function lessonProgress(ctx, stepId) { const l = BY[stepId]; if (!l) return null; const d = learnState(ctx).done; return { done: l.ex.filter(e => d[e.id]).length, total: l.ex.length }; }
+const normc = t => String(t || '').replace(/\s+/g, ' ').trim();
+export function lessonProgress(ctx, stepId) { const l = BY[stepId]; if (!l) return null; const L = learnState(ctx); const d = L.done, v = L.viaSol || {}; const dn = l.ex.filter(e => d[e.id]); return { done: dn.length, total: l.ex.length, clean: dn.filter(e => !v[e.id]).length, withSol: dn.filter(e => v[e.id]).length, tries: l.ex.reduce((n, e) => n + ((L.tries || {})[e.id] || 0), 0) }; }
+// Progress over a set of step ids (a chapter or a whole course). "clean" = solved correctly by Check without copying the shown solution.
+export function groupProgress(ctx, stepIds) { const r = { done: 0, total: 0, clean: 0, withSol: 0 }; for (const id of stepIds) { const p = lessonProgress(ctx, id); if (!p) continue; r.done += p.done; r.total += p.total; r.clean += p.clean; r.withSol += p.withSol; } return r; }
+export const progText = p => `${p.clean}/${p.total} solved correctly` + (p.withSol ? ` · ${p.withSol} with solution` : '');
 
-function markDone(ctx, lesson, ex) {
+function markDone(ctx, lesson, ex, code) {
   const L = learnState(ctx); L.done[ex.id] = true;
+  // Solved after viewing the solution counts as "with solution" unless the passing answer differs from the shown solution.
+  L.viaSol = L.viaSol || {}; const c = code != null ? code : (L.code || {})[ex.id]; const sol = ex.solution != null ? ex.solution : ex.sol;
+  if ((L.seen || {})[ex.id] && (c == null || normc(c) === normc(sol))) L.viaSol[ex.id] = true; else delete L.viaSol[ex.id];
   const p = lessonProgress(ctx, lesson.step);
   if (p && p.done === p.total) {
     const aid = lesson.step.split('.')[0]; const a = ctx.state.areas[aid];
@@ -53,7 +72,7 @@ function markDone(ctx, lesson, ex) {
 }
 
 const arOn = () => true; // lesson Arabic is content, always shown where a lesson has it
-const bidi = t => E(t).replace(/[A-Za-z0-9_.@$%][\x20-\x7E]*[A-Za-z0-9_)\]"'*;>]|[A-Za-z0-9_]/g, m => `<bdi dir="ltr">${m}</bdi>`);
+const bidi = t => { const src = String(t == null ? '' : t); const re = /[A-Za-z0-9_.@$%][\x20-\x7E]*[A-Za-z0-9_)\]"'*;>]|[A-Za-z0-9_]/g; let o = '', last = 0, m; while ((m = re.exec(src))) { o += E(src.slice(last, m.index)) + '<bdi dir="ltr">' + E(m[0]) + '</bdi>'; last = m.index + m[0].length; } return o + E(src.slice(last)); };
 function arCard(l) { const a = AR[l.step]; if (!a || !arOn() || !a.b) return ''; return `<div class="card" dir="rtl" style="text-align:right;line-height:1.9;border-color:var(--lx)"><div class="mu xs">Arabic explanation (code and terms stay in English)</div><b>${bidi(a.t || l.title)}</b><div style="margin-top:6px">${bidi(a.b)}</div></div>`; }
 const arTask = (l, i) => { const a = AR[l.step]; return a && arOn() && a.x && a.x[i] ? `<div dir="rtl" style="text-align:right;line-height:1.8;margin-bottom:4px"><b>${bidi(a.x[i])}</b></div>` : ''; };
 export function renderLesson(ctx, el, stepId) {
@@ -72,13 +91,69 @@ export function renderLesson(ctx, el, stepId) {
   const prog = () => lessonProgress(ctx, stepId);
   el.innerHTML = `<div class="top" style="--c:${col}"><div class="iconbtn" data-act="lessonback">${ic('back')}</div><h1 style="font-size:18px">${E(lesson.title)}</h1><span class="chip ${badge === 'REAL' ? 'badge-real' : 'badge-emu'}">${badge} · ${E(engName)}</span></div>
   <div class="content" style="--c:${col}"><div class="card"><div class="row"><div class="grow sm mu" id="ls-prog"></div></div><div class="bar" style="margin-top:8px"><i id="ls-bar" style="width:0"></i></div></div>
-  ${arCard(lesson)}<div class="card mdv">${md(lesson.body)}</div><div id="ls-ex" style="display:flex;flex-direction:column;gap:12px"></div></div>`;
-  const paintProg = () => { const p = prog(); el.querySelector('#ls-prog').textContent = `${p.done}/${p.total} exercises passed` + (p.done === p.total ? ' · step done' : ''); el.querySelector('#ls-bar').style.width = (p.done / p.total * 100) + '%'; };
+  ${arCard(lesson)}<div class="card mdv">${md(DEEPS[stepId] || lesson.body)}${(DIAGS[stepId] || []).map(d => `<div class="dgm" style="color:#46526b;font-size:12px;text-align:center;background:#fff;border-radius:10px;padding:8px;margin-top:12px;overflow:hidden">${d}</div>`).join('')}</div><div id="ls-ex" style="display:flex;flex-direction:column;gap:12px"></div></div>`;
+  const paintProg = () => { const p = prog(); el.querySelector('#ls-prog').textContent = progText(p) + (p.tries ? ` · ${p.tries} wrong attempt${p.tries > 1 ? 's' : ''}` : '') + (p.done === p.total ? ' · step done' : ''); el.querySelector('#ls-bar').style.width = (p.clean / p.total * 100) + '%'; };
   paintProg();
   const exEl = el.querySelector('#ls-ex');
-  lesson.ex.forEach((ex, i) => exEl.appendChild(lesson.engine === 'py' ? pyExercise(ctx, lesson, ex, i, paintProg) : lesson.engine === 'sql' ? sqlExercise(ctx, lesson, ex, i, paintProg) : lesson.engine === 'cfg' ? cfgExercise(ctx, lesson, ex, i, paintProg) : termExercise(ctx, lesson, ex, i, paintProg)));
+  lesson.ex.forEach((ex, i) => exEl.appendChild(lesson.engine === 'py' ? pyExercise(ctx, lesson, ex, i, paintProg) : lesson.engine === 'sql' ? sqlExercise(ctx, lesson, ex, i, paintProg) : (lesson.engine === 'my' || lesson.engine === 'pg') ? dbExercise(ctx, lesson, ex, i, paintProg) : lesson.engine === 'cfg' ? cfgExercise(ctx, lesson, ex, i, paintProg) : termExercise(ctx, lesson, ex, i, paintProg)));
+  // Projects and lessons with a `why`: after the student opens the solution, explain why it is correct.
+  [...exEl.children].forEach((card, i) => { const ex = lesson.ex[i]; const sb = card.querySelector('.sol'); if (sb && ex && ex.why) sb.addEventListener('click', () => { const m = card.querySelector('.msg'); if (m && !m.querySelector('.why')) m.insertAdjacentHTML('beforeend', '<div class="why sm" style="margin-top:10px;line-height:1.7;border-top:1px solid var(--line);padding-top:8px"><b>Why this is correct</b><br>' + E(ex.why) + '</div>'); }); });
+  // Attempts and solution tracking: wrong Check results are counted, retries are unlimited, the solution can be opened any time.
+  [...exEl.children].forEach((card, i) => { const ex = lesson.ex[i]; const m = card.querySelector('.msg'); if (!m || !ex) return; const L = learnState(ctx); let busy = false;
+    new MutationObserver(() => { if (busy) return; const er = m.querySelector('.err'); if (er && /^Not yet/.test(er.textContent) && !m.querySelector('.again')) { busy = true; L.tries = L.tries || {}; L.tries[ex.id] = (L.tries[ex.id] || 0) + 1; m.insertAdjacentHTML('beforeend', `<div class="again xs mu" style="margin-top:6px">Attempt ${L.tries[ex.id]}. Change your code and press Check again as many times as you like, or open the solution.</div>`); ctx.save(); paintProg(); busy = false; } }).observe(m, { childList: true });
+    const sb = card.querySelector('.sol'); if (sb) sb.addEventListener('click', () => { L.seen = L.seen || {}; if (!L.seen[ex.id]) { L.seen[ex.id] = true; ctx.save(); } }); });
 }
 
+
+
+// ---------- MySQL (compatibility mode, SIMULATED) and PostgreSQL (PGlite, REAL) exercises ----------
+// Each exercise has its own `setup` script in that dialect. The learner's SQL and the reference solution run on identical fresh databases and the results are compared.
+let _myLib = null;
+async function runDialect(engine, setup, sql, statusCb) {
+  if (engine === 'my') {
+    _myLib = _myLib || await window.initSqlJs({ locateFile: f => 'vendor/' + f });
+    const db = new _myLib.Database(); myFuncs(db);
+    try { if (setup) runMyOn(db, setup); const r = runMyOn(db, sql); const last = r.sets[r.sets.length - 1]; return { columns: last ? last.columns : [], values: last ? last.values : [], notes: r.notes }; } finally { db.close(); }
+  }
+  const pg = await getPg(statusCb);
+  await pg.exec('DROP SCHEMA IF EXISTS ex CASCADE; CREATE SCHEMA ex; SET search_path TO ex;');
+  try {
+    if (setup) await pg.exec(setup);
+    const rs = await pg.exec(sql); const last = rs[rs.length - 1];
+    if (!last || !last.fields) return { columns: [], values: [] };
+    const cols = last.fields.map(f => f.name);
+    return { columns: cols, values: last.rows.map(r => cols.map(c => { const v = r[c]; return v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'bigint' ? Number(v) : (v !== null && typeof v === 'object') ? JSON.stringify(v) : v; })) };
+  } finally { try { await pg.exec('SET search_path TO public;'); } catch (e) { } }
+}
+export const __runDialect = runDialect;
+const resTable = r => !r.columns.length ? '<div class="mu sm">OK (no rows returned)</div>' : `<div class="tblw"><table><thead><tr>${r.columns.map(c => `<th>${E(c)}</th>`).join('')}</tr></thead><tbody>${r.values.slice(0, 100).map(x => `<tr>${x.map(v => `<td>${v === null ? '<span class="mu">NULL</span>' : E(String(v).slice(0, 120))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+export function dbExercise(ctx, lesson, ex, i, paintProg) {
+  const my = lesson.engine === 'my';
+  const d = document.createElement('div'); d.className = 'card ex';
+  d.innerHTML = `<div class="row"><span class="chip" style="--c:var(--sql)">Exercise ${i + 1}</span><span class="mu xs">${my ? 'MySQL syntax · simulated on SQLite' : 'PostgreSQL · real'}</span><span class="grow"></span><span class="pass chip okc" style="display:none;--c:var(--lx)">${ic('check')}passed</span></div>
+  <div class="sm" style="margin:8px 0;line-height:1.6;user-select:text">${md(ex.task)}</div>${ex.setup ? `<details class="xs mu"><summary>Tables for this exercise</summary><pre class="pyout mono">${E(ex.setup.trim())}</pre></details>` : ''}<div class="edslot"></div>
+  <div class="row" style="flex-wrap:wrap;margin-top:10px"><span class="btn sm run">${ic('run')}Run</span><span class="btn sm chk" style="--c:var(--lx)">${ic('check')}Check</span><span class="btn sm ghost hnt">${E(ctx.t('hint'))}</span><span class="btn sm ghost sol">${E(ctx.t('solution'))}</span></div>
+  <div class="msg sm" style="margin-top:8px"></div><div class="out"></div>`;
+  const S = sess[ex.id] = sess[ex.id] || { code: (ctx.state.learn && ctx.state.learn.code && ctx.state.learn.code[ex.id]) || '' };
+  const ed = makeEditor(S.code, v => { S.code = v; const L = learnState(ctx); (L.code = L.code || {})[ex.id] = v; ctx.save(); }, { minh: 90, hl: Q.highlight });
+  d.querySelector('.edslot').appendChild(ed);
+  const msg = d.querySelector('.msg'), out = d.querySelector('.out'); watchMsg(msg); const up = () => { d.querySelector('.pass').style.display = exDone(ctx, ex.id) ? '' : 'none'; }; up();
+  const go = async check => {
+    msg.textContent = 'Running…'; out.innerHTML = '';
+    try {
+      const u = await runDialect(lesson.engine, ex.setup, ed.ta.value, s => { msg.textContent = s; });
+      out.innerHTML = resTable(u);
+      if (!check) { msg.innerHTML = 'Ran.' + (u.notes && u.notes.length ? ' <span class="mu xs">' + E(u.notes.join(' ')) + '</span>' : '') + ' Press Check to test your answer.'; return; }
+      const a = await runDialect(lesson.engine, ex.setup, ex.solution);
+      const ok = Q.sameResult({ columns: a.columns, values: a.values }, { columns: u.columns, values: u.values }, !!ex.ordered);
+      if (ok) { msg.innerHTML = '<span class="okc">Correct. Well done.</span>'; markDone(ctx, lesson, ex); up(); paintProg(); } else msg.innerHTML = '<span class="err">Not yet.</span> The result differs from the expected one (columns, rows or order' + (ex.ordered ? '' : ' of columns') + ').';
+    } catch (e) { const t = String(e && e.message || e); msg.innerHTML = `<span class="err">Error.</span> ${E(t)}`; }
+  };
+  d.querySelector('.run').onclick = () => go(false); d.querySelector('.chk').onclick = () => go(true);
+  d.querySelector('.hnt').onclick = () => { msg.innerHTML = '<b>Hint:</b> ' + E(ex.hint || ''); };
+  d.querySelector('.sol').onclick = () => { msg.innerHTML = '<b>Solution:</b><pre class="pyout mono">' + E(ex.solution) + '</pre><span class="btn sm ghost useit">Put it in the editor</span>'; msg.querySelector('.useit').onclick = () => { ed.setValue(ex.solution); S.code = ex.solution; }; };
+  return d;
+}
 // ---------- Config exercise (structure checked by patterns, nothing executed) ----------
 function cfgExercise(ctx, lesson, ex, i, paintProg) {
   const d = document.createElement('div'); d.className = 'card ex';
@@ -204,7 +279,7 @@ function termExercise(ctx, lesson, ex, i, paintProg) {
     S.out += (S.sim.prompt ? S.sim.prompt() : '$ ') + line + '\n'; S.hist.push(line);
     const r = S.sim.run(line); if (r.clear) S.out = ''; else { S.out += (r.out || '') + (r.err || ''); if (S.out.length > 20000) S.out = S.out.slice(-15000); }
     let ok = false; try { ok = ex.check(S.sim, line.trim(), r.out || '', r); } catch (e) { ok = false; }
-    if (ok && !exDone(ctx, ex.id)) { markDone(ctx, lesson, ex); msg.innerHTML = '<span class="okc">Correct. Exercise passed.</span>'; paintProg(); }
+    if (ok && (!exDone(ctx, ex.id) || (learnState(ctx).viaSol || {})[ex.id])) { markDone(ctx, lesson, ex, line.trim()); msg.innerHTML = '<span class="okc">Correct. Exercise passed.</span>'; paintProg(); }
     paint();
   };
   d.querySelector('.go').onclick = run; inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); else if (e.key === 'ArrowUp' && S.hist.length) inp.value = S.hist[S.hist.length - 1]; });
