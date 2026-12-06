@@ -4,6 +4,7 @@ import * as Q from './sqlcore.js';
 import { errBox, arSql, reveal } from './errui.js';
 import { panePg } from './pgpane.js';
 import { paneMy } from './mysqlpane.js';
+import { lessonCount } from './learn.js';
 
 const DBS = ['Retail_Training.db', 'Northwind_Training.db', 'Chinook_Training.db', 'HR_Training.db', 'Library_Training.db', 'School_Training.db'];
 const LABEL = n => n.replace('_Training.db', '');
@@ -100,7 +101,9 @@ function wireEditor(ctx, id, onChange) {
 }
 function paneEditor(ctx, pane) {
   const { t, esc, ic } = ctx;
-  pane.innerHTML = `${editorHtml('sq-ed', V.sql)}<div class="chips" id="sq-ed-chips"></div>
+  const myN = lessonCount('mysql');
+  pane.innerHTML = `<div class="card sm row" style="padding:10px 14px;margin-bottom:10px;gap:10px"><div class="grow"><b class="sm">Learning SQL? Start with the MySQL course</b><div class="mu xs">${myN ? myN + ' hands-on steps, from first SELECT to transactions.' : 'The primary SQL course, step by step.'}</div></div><span class="btn sm" data-act="area" data-v="mysql" style="flex:none">${ic('chev')}Open</span></div>
+  ${editorHtml('sq-ed', V.sql)}<div class="chips" id="sq-ed-chips"></div>
   <div class="row" style="flex-wrap:wrap"><span class="btn" id="sq-run">${ic('run')}${esc(t('runq'))}</span><span class="btn sm ghost" id="sq-exp">${ic('explain')}${esc(t('plan'))}</span><span class="btn sm ghost" id="sq-dbg">${ic('debug')}${esc(t('debug'))}</span><span class="btn sm ghost" id="sq-save">${ic('save')}</span><span class="btn sm ghost" id="sq-hist">${ic('clock')}</span><span class="btn sm ghost" id="sq-clr">${esc(t('clear'))}</span></div>
   <div id="sq-out"></div>`;
   const ta = wireEditor(ctx, 'sq-ed', v => { V.sql = v; });

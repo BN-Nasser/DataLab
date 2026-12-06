@@ -165,7 +165,8 @@ function openFocus() {
 function renderHome(el) {
   const armyOn = state.settings.armyFilter;
   const hid = hiddenSet();
-  const ids = Object.keys(state.areas).filter(id => !hid.has(id));
+  const rank = id => id === 'mysql' ? 0 : id === 'pgsql' ? 1 : id === 'sql' ? 1000 : 100;
+  const ids = Object.keys(state.areas).filter(id => !hid.has(id)).sort((x, y) => rank(x) - rank(y));
   const pop = ctx.ui.anim ? ' pop' : ''; ctx.ui.anim = false;
   const recent = (state.recent || []).slice(0, 4).map(r => { const a = state.areas[r.a]; const f = a && !hid.has(r.a) && C.findStep(a, r.s); return f ? { a, f } : null; }).filter(Boolean);
   const last = recent[0];
@@ -203,12 +204,16 @@ function renderArea(el) {
   const a = state.areas[ctx.ui.area]; if (!a) { ctx.ui.area = null; return renderHome(el); }
   planOpenInitial(ctx, a);
   const armyOn = state.settings.armyFilter; const p = C.areaProgress(a, armyOn); const col = `var(--${a.color})`;
+  const totSteps = a.modules.reduce((n, m) => n + m.steps.length, 0);
+  const visSteps = a.modules.reduce((n, m) => n + m.steps.filter(s => !armyOn || s.army).length, 0);
+  const armyEmpty = armyOn && totSteps > 0 && visSteps === 0;
   el.innerHTML = `<div class="top" style="--c:${col}"><div class="iconbtn" data-act="back">${ic('back')}</div><h1 style="font-size:18px">${esc(a.name)}</h1><div class="iconbtn" data-act="addmod" title="${esc(t('addModule'))}">${ic('plus')}</div></div>
   <div class="content" style="--c:${col}">
    <div class="card"><div class="row"><div class="ring" style="--p:${p.pct};--c:${col}"><b>${p.pct}%</b></div><div class="grow"><b style="font-size:17px">${p.left} ${esc(t('left'))}</b><div class="mu sm">${p.done}/${p.counted} ${esc(t('steps'))} ${p.skipped ? '· ' + p.skipped + ' ' + esc(t('skipped')) : ''}</div></div>
    <span class="chip" data-act="army" style="--c:${armyOn ? 'var(--nb)' : 'var(--mu)'};cursor:pointer">${ic('army', '')}${esc(t('armyOnly'))}</span></div></div>
    ${a.id === 'myplan' ? planHeader(ctx, a) : ''}
    ${a.id === 'myplan' ? '' : lessonCount(a.id) ? `<div class="card sm" style="padding:10px 14px;line-height:1.6"><span class="okc">${ic('run')}</span> <b>${lessonCount(a.id)} steps have hands-on practice</b> (tap the green badge). Other steps here are checklist only.</div>` : `<div class="card sm mu" style="padding:10px 14px;line-height:1.6">Checklist only for now: no hands-on lessons in this course yet.</div>`}
+   ${armyEmpty ? `<div class="card sm" style="padding:14px;line-height:1.6;border-color:color-mix(in srgb,var(--nb) 55%,var(--line))"><b>${ic('army', '')} Army filter is on</b><div class="mu sm" style="margin:6px 0 10px">It is hiding all ${totSteps} steps in this course. Nothing was deleted; your progress is kept.</div><span class="btn sm" data-act="army">Turn off the army filter</span></div>` : ''}
    ${a.modules.map(m => modHtml(a, m, armyOn, col)).join('')}
   </div>`;
 }
@@ -355,7 +360,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const v = el.dataset.v; const act = el.dataset.act;
   const a = ctx.ui.area && state.areas[ctx.ui.area];
   if (act === 'tab') { ctx.ui.area = v === 'home' ? null : ctx.ui.area; ctx.go(v); }
-  else if (act === 'area') { ctx.ui.area = v; shell(); }
+  else if (act === 'area') { ctx.ui.area = v; ctx.ui.tab = 'home'; shell(); }
   else if (act === 'back') { window.__back(); }
   else if (act === 'lesson') { e.stopPropagation(); ctx.ui.tab = 'home'; ctx.ui.lesson = v; shell(); }
   else if (act === 'quiz') { document.querySelectorAll('.sheetm').forEach(x => x.remove()); openQuiz(ctx, v || null); }
