@@ -22,11 +22,12 @@ import { LESSONS_K8S, mkKubeSim } from './lessons_k8s.js';
 import { LESSONS_LANGCHAIN } from './lessons_lang_a.js';
 import { LESSONS_LANGGRAPH } from './lessons_lang_b.js';
 import { LESSONS_LANGSMITH } from './lessons_lang_c.js';
+import { LESSONS_MINIMIND, LESSONS_LEARNH } from './lessons_mm.js';
 import { PROJ_A } from './projects_a.js';
 import { PROJ_B } from './projects_b.js';
 import { PROJ_C } from './projects_c.js';
 
-const ALL = [...LESSONS_PY, ...LESSONS_SH, ...LESSONS_GIT, ...LESSONS_DK, ...LESSONS_K8S, ...LESSONS_SQL, ...LESSONS_SQLITE, ...LESSONS_MY, ...LESSONS_PGX, ...LESSONS_CFG, ...LESSONS_LANGCHAIN, ...LESSONS_LANGGRAPH, ...LESSONS_LANGSMITH, ...PROJ_A, ...PROJ_B, ...PROJ_C];
+const ALL = [...LESSONS_PY, ...LESSONS_SH, ...LESSONS_GIT, ...LESSONS_DK, ...LESSONS_K8S, ...LESSONS_SQL, ...LESSONS_SQLITE, ...LESSONS_MY, ...LESSONS_PGX, ...LESSONS_CFG, ...LESSONS_LANGCHAIN, ...LESSONS_LANGGRAPH, ...LESSONS_LANGSMITH, ...LESSONS_MINIMIND, ...LESSONS_LEARNH, ...PROJ_A, ...PROJ_B, ...PROJ_C];
 const BY = Object.fromEntries(ALL.map(l => [l.step, l]));
 // The GenAI lesson pack + its Arabic text are ~590KB of local lesson data. They load
 // AFTER first paint so app start stays fast on slow phones (bytes are bundled, so this

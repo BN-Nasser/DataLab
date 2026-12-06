@@ -193,6 +193,7 @@ export const FREELANCE = T('freelance', 'Freelance and interviews', 'file', 'bad
 
 
 // ---- Added in 2.9.22: LangChain, LangGraph, LangSmith (real libraries, offline; models are fakes or SIMULATED). Steps match lessons_lang_*.js ----
+// ---- Added in 2.9.23: MiniMind (36 lessons) and LearnHarness (10 lessons) courses. Steps match lessons_mm.js ----
 export const LANGCHAIN = T('langchain', 'LangChain', 'notebook', 'nb', 1, [
   ['start', 'Foundations', ['What LangChain is', 'Messages and roles', 'Prompt templates', 'Output parsers']],
   ['lcel', 'Chains with LCEL', ['The pipe operator (LCEL)', 'RunnableLambda and RunnablePassthrough', 'Parallel and branching', 'Batch and stream', 'Retries and fallbacks']],
@@ -232,7 +233,25 @@ export const PGSQL = T('pgsql', 'PostgreSQL (differences from MySQL)', 'sql', 's
   ['tx', 'Transactions', ['Transactions: DDL is transactional too']],
   ['func', 'Functions', ['Functions in PL/pgSQL and SQL']],
 ]);
-export const TEMPLATES = [SETUP, MYSQL, PGSQL, SQL, LINUX, GIT, PYDATA, DOCKER, RAG, MLOPS, LLM, OCR, K8S, DEVOPS, FREELANCE, LANGCHAIN, LANGGRAPH, LANGSMITH];
+export const MINIMIND = T('minimind', 'MiniMind: train a small LLM from zero', 'notebook', 'nb', 1, [
+  ['over', 'Overview', ['What MiniMind is', 'Repo map: every folder and script', 'Environment and the Quick Start order']],
+  ['tok', 'Tokenizer', ['BPE with ByteLevel, and training one', 'Special tokens and the chat template']],
+  ['model', 'Model structure', ['Config and the Dense model layout', 'RMSNorm and the SwiGLU feed-forward', 'RoPE, and YaRN for longer context', 'Attention: grouped-query heads and the KV cache', 'MoE: the router and the experts', 'Loss, the output head and the generation loop']],
+  ['data', 'Data', ['Pretrain data and the PretrainDataset', 'SFT data and the loss mask', 'RL data: DPO pairs, RLAIF and agent RL', 'Data quality: sizes, cleaning and distillation data']],
+  ['train', 'Training', ['The pretraining loop', 'Full SFT: from continuation to conversation', 'Shared utilities: LR schedule, checkpointing, DDP and logging', 'Evaluation: chat tests and benchmarks']],
+  ['other', 'LoRA and distillation', ['LoRA from scratch', 'Merging LoRA and converting models', 'Distillation: a teacher writes the answers']],
+  ['align', 'RL alignment', ['DPO: learning from better and worse', 'PPO: a critic learns alongside the actor', 'GRPO and CISPO: group comparison without a critic', 'Rollout engines: generating inside the training loop']],
+  ['agent', 'Tools and agentic RL', ['Tool calling: data, format and mock tools', 'Adaptive thinking: one model, two modes', 'Agentic RL: rewards over a whole episode', 'eval_toolcall: measuring tool use']],
+  ['serve', 'Inference and serving', ['CLI inference and the weight zoo', 'The OpenAI-compatible server', 'The web demo and API clients', 'Third-party engines: ollama, vllm, llama.cpp']],
+  ['extra', 'Extras and the family', ['Beyond the main branch: dLM and linear attention', 'The family: MiniMind-V and MiniMind-O']],
+]);
+export const LEARNH = T('learnharness', 'LearnHarness: the learn-by-teaching method', 'chart', 'data', 1, [
+  ['start', 'The loop', ['The idea: learn by teaching', 'Measure: the probe', 'Plan: the dependency map']],
+  ['method', 'The method', ['Teach: predict, explain, check', 'Think out loud', 'Practice: varied problems on purpose']],
+  ['graph', 'Knowledge graph', ['The persistent knowledge graph']],
+  ['use', 'Using it', ['Using it on a computer', 'Bringing your own material', 'A phone-first study routine']],
+]);
+export const TEMPLATES = [SETUP, MYSQL, PGSQL, SQL, LINUX, GIT, PYDATA, DOCKER, RAG, MLOPS, LLM, OCR, K8S, DEVOPS, FREELANCE, LANGCHAIN, LANGGRAPH, LANGSMITH, MINIMIND, LEARNH];
 
 // Course map (single source of truth from the plan), shown as notes in Overview > Plan.
 export const COURSE_ORDER = ['Linux', 'SQL', 'Docker', 'mini-RAG', 'Deployment and MLOps', 'Build an LLM', 'Arabic OCR', 'Temporal or Kubernetes (optional)'];

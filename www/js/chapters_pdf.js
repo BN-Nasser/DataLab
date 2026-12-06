@@ -814,5 +814,89 @@ export const PDFS = {
 "id": "16hpAK8AbPnlqAtzmlFwvJYXtZ9isbq0D",
 "sha": "94b361d65dd2d89f6dacb29b63e9b6c2e61984643e9702cc850d57c17b4953a4",
 "b": 79070
+},
+"minimind.over": {
+"f": "minimind-01-overview.pdf",
+"id": "1TSwFFMBFFZA_DQpxuqBOx8qiuwBA6AL-",
+"sha": "e78120db6d55a7e3d175b1167bbe6c3ff1a6270874cc9cd850ec5f9cc7e3cf8e",
+"b": 126122
+},
+"minimind.tok": {
+"f": "minimind-02-tokenizer.pdf",
+"id": "1j7Z847Tgd7qEclz-XHU4nynFaTyoLinR",
+"sha": "74cff7095881c43bae602469d249f225d271277fe122533a22d45a04b354b454",
+"b": 91984
+},
+"minimind.model": {
+"f": "minimind-03-model-structure.pdf",
+"id": "1As7dY92nEVsbZgMkWYjCRUkjj4e8GQ4G",
+"sha": "5df905026001df86aba7de3c95577ac2577f1804098477d9991c18ae7b017021",
+"b": 136111
+},
+"minimind.data": {
+"f": "minimind-04-data.pdf",
+"id": "1a4B8CZs38q9BlSUJJrhcUWXJlmEBwtiG",
+"sha": "806e41e0c6fc5382511f7e44736de9c78bb07d5527a213cd03485f347dcff274",
+"b": 120244
+},
+"minimind.train": {
+"f": "minimind-05-training.pdf",
+"id": "1kf-v7ECVqnKfechoNEPA1jdVRaxacdNY",
+"sha": "bd8c3bafd7e9ca9c81f8dfb3640e3e10e6479ffca00e92d431157399305b05b7",
+"b": 121568
+},
+"minimind.other": {
+"f": "minimind-06-lora-and-distillation.pdf",
+"id": "1cN-MUpbUmX5gr0BK_EXFTzEUKDsTTabF",
+"sha": "0030d9c4c9e4f62cf1d398705f400cfadf28c1e52025b8da874b93345affb6f1",
+"b": 101641
+},
+"minimind.align": {
+"f": "minimind-07-rl-alignment.pdf",
+"id": "1_1mSG9dt0A1ZLbVKm0bVQJrerdzLf9Uc",
+"sha": "1dc1c110467e9b7a014a72101a4fd00429843d7e0866db5ca2520f3a4721270b",
+"b": 117399
+},
+"minimind.agent": {
+"f": "minimind-08-tools-and-agentic-rl.pdf",
+"id": "1ZPYfVhtkc_PJiQXtpQU6h68Zjg8TCtEP",
+"sha": "82ccabb544433c0e244d39de224ebc69e176f002a67f4dc9cf88106df8681ac5",
+"b": 121599
+},
+"minimind.serve": {
+"f": "minimind-09-inference-and-serving.pdf",
+"id": "1juxWcLe_qO_uS5_9478z5d4OemTOp1CM",
+"sha": "51eb18a97d4fe1c290e41a227d54a4ce6eef63b348e528890b36b901d514924b",
+"b": 111708
+},
+"minimind.extra": {
+"f": "minimind-10-extras-and-the-family.pdf",
+"id": "1axD3aS6cyFGRPDZ3v5UUtfAvvxEqRMvT",
+"sha": "41cf2e212b5c91d8bc5cafbb790105c59749082d2832895e96656664faef6bda",
+"b": 92206
+},
+"learnharness.start": {
+"f": "learnharness-01-the-loop.pdf",
+"id": "1Z8I2FKL82aakkB0oc5OAvpK_rc-WucYX",
+"sha": "e5642be5a9d94b109b327820082df8fbff1076d0d0ec10229e16451dce0f080c",
+"b": 97879
+},
+"learnharness.method": {
+"f": "learnharness-02-the-method.pdf",
+"id": "1pBWZGpLvG-qegnhI2G60AM4olpbKaSSK",
+"sha": "bd73ea15a0d5bb90e8871d097799d398b1684359b7988fed9ac6ef44d65a2e7b",
+"b": 96518
+},
+"learnharness.graph": {
+"f": "learnharness-03-knowledge-graph.pdf",
+"id": "1RTaMKsAhb5WNb1z4Of1JwoVuK62KZYSv",
+"sha": "364a588cafbbbc663d2efb24540a40b2bdcbd6386ce3ab210bdcd71aeea735a6",
+"b": 75133
+},
+"learnharness.use": {
+"f": "learnharness-04-using-it.pdf",
+"id": "1dzw4WWonC-i9LMKjIgddTFlvc09EyPNW",
+"sha": "fba61cf2dd76f3f638bf3ebe8bee130381c8138be8b140c6163e78a084213cc9",
+"b": 97239
 }
 };

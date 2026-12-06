@@ -6,8 +6,8 @@ android {
         applicationId "com.datalab.mobile"
         minSdk 26
         targetSdk 34
-        versionCode 42
-        versionName "2.9.22"
+        versionCode 43
+        versionName "2.9.23"
     }
     // Two flavors, same package and code. github = the build published on GitHub (in-app updater, Terminal installer,
     // REQUEST_INSTALL_PACKAGES). store = for app stores such as F-Droid: no updater, no installer permission.
