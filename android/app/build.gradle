@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.datalab.mobile'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.datalab.mobile"
+        minSdk 26
+        targetSdk 34
+        versionCode 30
+        versionName "2.9.10"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("DL_KEYSTORE") ?: "release.keystore")
+            storePassword System.getenv("DL_STORE_PASS")
+            keyAlias "datalab"
+            keyPassword System.getenv("DL_STORE_PASS")
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    packagingOptions { jniLibs { useLegacyPackaging = false } }
+    androidResources { noCompress 'wasm', 'db', 'json', 'csv' }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.10.0'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}

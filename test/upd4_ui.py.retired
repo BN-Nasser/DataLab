@@ -1,0 +1,27 @@
+import threading, http.server, socketserver, functools, os
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+srv=socketserver.ThreadingTCPServer(('127.0.0.1',8154),functools.partial(Q,directory='/downloads/app/www')); threading.Thread(target=srv.serve_forever,daemon=True).start()
+FAKE="""window.__log=[];window.__new=false;window.Android={info:()=>JSON.stringify({versionCode:18,versionName:'2.8.5'}),pyList:()=>'[]',listBackups:()=>'[]',secretHas:()=>false,
+updCheck:u=>{window.__log.push(['chk',u]);setTimeout(()=>window.__native('updchk',JSON.stringify({ok:true,body:JSON.stringify(window.__new?{versionCode:19,versionName:'2.8.6',apkUrl:'https://x.test/a.apk',sha256:'a'.repeat(64),notes:'Premium update icon, DataLab name'}:{versionCode:18,versionName:'2.8.5',apkUrl:'https://x.test/a.apk',sha256:'a'.repeat(64)})})),window.__delay||300)},
+updInstall:(u,s,v)=>{window.__log.push(['inst',u,v])}};"""
+def ok(n,c): print(('PASS ' if c else 'FAIL ')+n,flush=True)
+O='/downloads/out/s286/'; os.makedirs(O,exist_ok=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    for theme in ['midnight','light']:
+        pg=b.new_context(viewport={'width':412,'height':892},device_scale_factor=2).new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        pg.add_init_script(FAKE); pg.goto('http://127.0.0.1:8154/index.html'); pg.wait_for_selector('.card'); pg.wait_for_timeout(5200)
+        if theme=='light': pg.click('[data-act=themetog]'); pg.wait_for_timeout(400)
+        sh=lambda n: pg.screenshot(path=O+f'{theme}_{n}.png',clip={'x':0,'y':0,'width':412,'height':330})
+        ok(theme+' idle icon, no banner', pg.locator('.updbtn').count()==1 and pg.locator('#ub').count()==0); sh('1_idle')
+        pg.evaluate("window.__delay=3000"); pg.click('[data-act=updico]'); pg.wait_for_selector('#ub.chk'); pg.wait_for_timeout(500); sh('2_checking')
+        pg.wait_for_selector('#ub.up',timeout=6000); ok(theme+' up to date','up to date' in pg.inner_text('#ub')); pg.wait_for_timeout(400); sh('3_uptodate')
+        pg.evaluate("window.__new=true;window.__delay=300"); pg.click('[data-act=updico]'); pg.wait_for_selector('[data-act=updnow]'); pg.wait_for_timeout(600)
+        ok(theme+' new version + NEW badge','2.8.6' in pg.inner_text('#ub') and pg.locator('.updnew').count()==1); sh('4_new')
+        pg.click('[data-act=updnow]'); pg.wait_for_selector('#ub.go'); pg.evaluate("window.__native('updinst',JSON.stringify({bytes:11.4e6,total:19.6e6}))"); pg.wait_for_timeout(500)
+        ok(theme+' downloading 58%','58%' in pg.inner_text('#ub')); sh('5_downloading')
+        pg.evaluate("window.__native('updinst',JSON.stringify({done:true}))"); pg.wait_for_selector('#ub.ok'); ok(theme+' verified', 'verified' in pg.inner_text('#ub')); sh('6_done')
+        ok(theme+' install called with vc19', pg.evaluate('window.__log')[-1][2]==19); print('errs',errs)

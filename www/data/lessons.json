@@ -1,0 +1,156 @@
+[
+  {
+    "id": "01",
+    "level": "Beginner",
+    "title": "SQL & Database Fundamentals",
+    "goal": "Understand databases, tables, rows, columns, and how to write your first SQL query.",
+    "topics": [
+      "Database, Table, Row, Column",
+      "SELECT and FROM",
+      "Selecting specific columns",
+      "SQL comments",
+      "DISTINCT and LIMIT"
+    ],
+    "example": "SELECT customer_name, city\nFROM customers\nLIMIT 10;",
+    "explanation": "Returns the first ten customers and their cities. Try changing the selected columns and row limit."
+  },
+  {
+    "id": "02",
+    "level": "Beginner",
+    "title": "Filtering & Sorting Data",
+    "goal": "Retrieve records that match specific conditions and sort the results.",
+    "topics": [
+      "WHERE",
+      "AND / OR / NOT",
+      "IN and BETWEEN",
+      "LIKE and IS NULL",
+      "ORDER BY and LIMIT"
+    ],
+    "example": "SELECT product_name, unit_price\nFROM products\nWHERE unit_price BETWEEN 100 AND 500\nORDER BY unit_price DESC;",
+    "explanation": "Returns products priced between 100 and 500, sorted from the highest price to the lowest."
+  },
+  {
+    "id": "03",
+    "level": "Beginner",
+    "title": "Functions & Aggregation",
+    "goal": "Summarize data and calculate metrics with aggregate functions.",
+    "topics": [
+      "COUNT, SUM, AVG",
+      "MIN and MAX",
+      "GROUP BY",
+      "HAVING",
+      "CASE WHEN"
+    ],
+    "example": "SELECT status, COUNT(*) AS orders_count\nFROM orders\nGROUP BY status\nORDER BY orders_count DESC;",
+    "explanation": "Counts orders in each status and sorts the statuses from most common to least common."
+  },
+  {
+    "id": "04",
+    "level": "Intermediate",
+    "title": "Joining Tables with JOIN",
+    "goal": "Combine information stored in related tables by using key columns.",
+    "topics": [
+      "Primary Key and Foreign Key",
+      "INNER JOIN",
+      "LEFT JOIN",
+      "RIGHT JOIN in supported engines",
+      "Self Join"
+    ],
+    "example": "SELECT o.order_id, c.customer_name, o.order_date\nFROM orders AS o\nINNER JOIN customers AS c\n  ON c.customer_id = o.customer_id\nORDER BY o.order_date DESC\nLIMIT 20;",
+    "explanation": "Connects each order to the customer who placed it by matching customer_id."
+  },
+  {
+    "id": "05",
+    "level": "Intermediate",
+    "title": "Subqueries & CTEs",
+    "goal": "Organize complex queries into smaller, understandable steps.",
+    "topics": [
+      "Subqueries",
+      "EXISTS and NOT EXISTS",
+      "WITH / CTE",
+      "UNION and UNION ALL",
+      "Views"
+    ],
+    "example": "WITH customer_spend AS (\n  SELECT customer_id, SUM(quantity * unit_price) AS total_spend\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.order_id\n  GROUP BY customer_id\n)\nSELECT * FROM customer_spend\nWHERE total_spend > 5000;",
+    "explanation": "Calculates each customer's total spend in a CTE, then returns customers whose spend exceeds 5,000."
+  },
+  {
+    "id": "06",
+    "level": "Advanced",
+    "title": "Window Functions",
+    "goal": "Analyze ranking, running totals, and row-to-row comparisons without collapsing rows.",
+    "topics": [
+      "OVER and PARTITION BY",
+      "ROW_NUMBER",
+      "RANK and DENSE_RANK",
+      "LAG and LEAD",
+      "Running totals"
+    ],
+    "example": "SELECT customer_id, order_id, order_date,\n       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date) AS order_number\nFROM orders;",
+    "explanation": "Numbers each customer's orders by date, restarting the sequence at 1 for every customer."
+  },
+  {
+    "id": "07",
+    "level": "Advanced",
+    "title": "Database Design",
+    "goal": "Design a structured schema that reduces duplication and protects data integrity.",
+    "topics": [
+      "CREATE TABLE",
+      "Data types",
+      "Constraints",
+      "PRIMARY KEY and FOREIGN KEY",
+      "Normalization: 1NF, 2NF, 3NF",
+      "Indexes"
+    ],
+    "example": "CREATE TABLE projects (\n  project_id INTEGER PRIMARY KEY,\n  project_name TEXT NOT NULL,\n  budget REAL CHECK (budget >= 0),\n  created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);",
+    "explanation": "Creates a projects table with a primary key and constraints that prevent empty names and negative budgets."
+  },
+  {
+    "id": "08",
+    "level": "Advanced",
+    "title": "Data Changes & Transactions",
+    "goal": "Insert, update, and delete data safely and consistently.",
+    "topics": [
+      "INSERT",
+      "UPDATE",
+      "DELETE",
+      "BEGIN and COMMIT",
+      "ROLLBACK",
+      "ACID properties"
+    ],
+    "example": "BEGIN;\nUPDATE products\nSET stock_qty = stock_qty - 2\nWHERE product_id = 1;\nCOMMIT;",
+    "explanation": "Updates inventory inside a transaction. Use ROLLBACK instead of COMMIT to cancel changes before they are finalized."
+  },
+  {
+    "id": "09",
+    "level": "Advanced",
+    "title": "Query Performance & Execution Plans",
+    "goal": "Understand indexes and execution plans, and learn how to avoid slow queries.",
+    "topics": [
+      "EXPLAIN QUERY PLAN in SQLite",
+      "Indexes",
+      "Composite indexes",
+      "Avoiding SELECT *",
+      "Filtering early",
+      "Query profiling concepts"
+    ],
+    "example": "EXPLAIN QUERY PLAN\nSELECT * FROM orders\nWHERE customer_id = 25 AND order_date >= '2026-01-01';",
+    "explanation": "Shows how SQLite plans to execute the query. Compare the plan before and after creating an index."
+  },
+  {
+    "id": "10",
+    "level": "Advanced",
+    "title": "SQLite, MySQL & PostgreSQL Differences",
+    "goal": "Recognize SQL dialect differences before moving queries between database engines.",
+    "topics": [
+      "LIMIT and OFFSET",
+      "Auto Increment / Identity",
+      "Date and time functions",
+      "String concatenation",
+      "Upsert syntax",
+      "JSON and RETURNING support"
+    ],
+    "example": "-- SQLite / PostgreSQL\nSELECT CURRENT_DATE;\n\n-- MySQL\nSELECT CURDATE();",
+    "explanation": "SQL syntax is not identical across database engines. This build executes SQLite locally; MySQL and PostgreSQL examples are reference material until their server runtimes are bundled."
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "Return the First 10 Customers",
+    "task": "Write a query that returns customer_id, customer_name, and city for the first 10 customers.",
+    "hint": "Use SELECT, FROM, and LIMIT.",
+    "solution": "SELECT customer_id, customer_name, city FROM customers LIMIT 10;"
+  },
+  {
+    "id": 2,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "Customers from a Specific City",
+    "task": "Return all customers whose city is Cairo.",
+    "hint": "Use WHERE with a quoted text value.",
+    "solution": "SELECT * FROM customers WHERE city = 'Cairo';"
+  },
+  {
+    "id": 3,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "High-Priced Products",
+    "task": "Return products priced above 1,000, sorted by price in descending order.",
+    "hint": "Use WHERE followed by ORDER BY DESC.",
+    "solution": "SELECT product_name, unit_price FROM products WHERE unit_price > 1000 ORDER BY unit_price DESC;"
+  },
+  {
+    "id": 4,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "Count All Orders",
+    "task": "Calculate the total number of orders.",
+    "hint": "Use COUNT(*).",
+    "solution": "SELECT COUNT(*) AS total_orders FROM orders;"
+  },
+  {
+    "id": 5,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "Average Product Price",
+    "task": "Calculate the average product price.",
+    "hint": "Use AVG(unit_price).",
+    "solution": "SELECT ROUND(AVG(unit_price),2) AS average_price FROM products;"
+  },
+  {
+    "id": 6,
+    "level": "Beginner",
+    "database": "Retail_Training.db",
+    "title": "Orders by Status",
+    "task": "Count the number of orders in each status.",
+    "hint": "Group the results by status.",
+    "solution": "SELECT status, COUNT(*) AS orders_count FROM orders GROUP BY status;"
+  },
+  {
+    "id": 7,
+    "level": "Intermediate",
+    "database": "Retail_Training.db",
+    "title": "Top 10 Customers by Spend",
+    "task": "Return the top 10 customers ranked by the total value of their purchases.",
+    "hint": "Join customers, orders, and order_items, then aggregate with GROUP BY.",
+    "solution": "SELECT c.customer_id,c.customer_name,ROUND(SUM(oi.quantity*oi.unit_price*(1-oi.discount)),2) AS total_spend FROM customers c JOIN orders o ON o.customer_id=c.customer_id JOIN order_items oi ON oi.order_id=o.order_id WHERE o.status NOT IN ('Cancelled','Returned') GROUP BY c.customer_id,c.customer_name ORDER BY total_spend DESC LIMIT 10;"
+  },
+  {
+    "id": 8,
+    "level": "Intermediate",
+    "database": "Retail_Training.db",
+    "title": "Monthly Revenue",
+    "task": "Calculate total revenue for each month, excluding cancelled and returned orders.",
+    "hint": "Group by substr(order_date, 1, 7) and use SUM.",
+    "solution": "SELECT substr(o.order_date,1,7) AS month, ROUND(SUM(oi.quantity*oi.unit_price*(1-oi.discount)),2) AS revenue FROM orders o JOIN order_items oi ON oi.order_id=o.order_id WHERE o.status NOT IN ('Cancelled','Returned') GROUP BY substr(o.order_date,1,7) ORDER BY month;"
+  },
+  {
+    "id": 9,
+    "level": "Intermediate",
+    "database": "HR_Training.db",
+    "title": "Employee Count by Department",
+    "task": "Return each department name and its employee count, including departments with no employees.",
+    "hint": "Use LEFT JOIN so departments without employees remain in the result.",
+    "solution": "SELECT d.department_name,COUNT(e.employee_id) AS employees_count FROM departments d LEFT JOIN employees e ON e.department_id=d.department_id GROUP BY d.department_id,d.department_name ORDER BY employees_count DESC;"
+  },
+  {
+    "id": 10,
+    "level": "Intermediate",
+    "database": "HR_Training.db",
+    "title": "Employees Earning Above Average",
+    "task": "Return employees whose salary is higher than the average salary.",
+    "hint": "Use a subquery in the WHERE clause.",
+    "solution": "SELECT employee_id,first_name,last_name,salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees) ORDER BY salary DESC;"
+  },
+  {
+    "id": 11,
+    "level": "Intermediate",
+    "database": "School_Training.db",
+    "title": "Average Grade by Course",
+    "task": "Calculate the average grade for each course_name.",
+    "hint": "Join courses to enrollments and aggregate with AVG.",
+    "solution": "SELECT c.course_name,ROUND(AVG(e.grade),2) AS average_grade FROM courses c JOIN enrollments e ON e.course_id=c.course_id GROUP BY c.course_id,c.course_name ORDER BY average_grade DESC;"
+  },
+  {
+    "id": 12,
+    "level": "Advanced",
+    "database": "Retail_Training.db",
+    "title": "Rank Products Within Each Category",
+    "task": "Use ROW_NUMBER to rank products from highest to lowest price within each category.",
+    "hint": "Use ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY unit_price DESC).",
+    "solution": "SELECT product_id,product_name,category_id,unit_price,ROW_NUMBER() OVER(PARTITION BY category_id ORDER BY unit_price DESC) AS category_rank FROM products;"
+  },
+  {
+    "id": 13,
+    "level": "Advanced",
+    "database": "Retail_Training.db",
+    "title": "Customers with No Orders",
+    "task": "Return customers who have never placed an order.",
+    "hint": "Use NOT EXISTS or LEFT JOIN with IS NULL.",
+    "solution": "SELECT c.* FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.customer_id);"
+  },
+  {
+    "id": 14,
+    "level": "Advanced",
+    "database": "Retail_Training.db",
+    "title": "Create a Customer Sales View",
+    "task": "Create a view named customer_sales showing each customer and their total purchases.",
+    "hint": "Use CREATE VIEW AS SELECT with GROUP BY.",
+    "solution": "CREATE VIEW customer_sales AS SELECT c.customer_id,c.customer_name,ROUND(SUM(oi.quantity*oi.unit_price*(1-oi.discount)),2) AS total_spend FROM customers c JOIN orders o ON o.customer_id=c.customer_id JOIN order_items oi ON oi.order_id=o.order_id GROUP BY c.customer_id,c.customer_name;"
+  },
+  {
+    "id": 15,
+    "level": "Advanced",
+    "database": "Retail_Training.db",
+    "title": "Analyze Month-over-Month Sales Growth",
+    "task": "Use LAG to compare each month’s revenue with the previous month.",
+    "hint": "Use LAG over a month-ordered result set.",
+    "solution": "WITH monthly AS (SELECT substr(o.order_date,1,7) AS month, SUM(oi.quantity*oi.unit_price*(1-oi.discount)) AS revenue FROM orders o JOIN order_items oi ON oi.order_id=o.order_id WHERE o.status NOT IN ('Cancelled','Returned') GROUP BY substr(o.order_date,1,7)) SELECT month,ROUND(revenue,2) AS revenue,ROUND(LAG(revenue) OVER(ORDER BY month),2) AS previous_month,ROUND(revenue-LAG(revenue) OVER(ORDER BY month),2) AS change_value FROM monthly ORDER BY month;"
+  },
+  {
+    "id": 16,
+    "level": "Beginner",
+    "database": "Northwind_Training.db",
+    "title": "Order Count per Customer",
+    "task": "Return each customer company name and order count, including customers with no orders.",
+    "hint": "Use LEFT JOIN and GROUP BY.",
+    "solution": "SELECT c.company_name,COUNT(o.order_id) AS orders_count FROM customers c LEFT JOIN orders o ON o.customer_id=c.customer_id GROUP BY c.customer_id,c.company_name ORDER BY orders_count DESC;"
+  },
+  {
+    "id": 17,
+    "level": "Intermediate",
+    "database": "Northwind_Training.db",
+    "title": "Top 10 Best-Selling Products",
+    "task": "Calculate the quantity sold for each product and return the top 10 products.",
+    "hint": "Join order_items to products, then SUM the quantities.",
+    "solution": "SELECT p.product_id,p.product_name,SUM(od.quantity) AS units_sold FROM products p JOIN order_details od ON od.product_id=p.product_id GROUP BY p.product_id,p.product_name ORDER BY units_sold DESC LIMIT 10;"
+  },
+  {
+    "id": 18,
+    "level": "Intermediate",
+    "database": "Chinook_Training.db",
+    "title": "Top Artists by Revenue",
+    "task": "Return artist names and total revenue generated by sales of their tracks.",
+    "hint": "Join artists, albums, tracks, invoice_items, and invoices.",
+    "solution": "SELECT ar.artist_name,ROUND(SUM(il.quantity*il.unit_price),2) AS revenue FROM artists ar JOIN albums al ON al.artist_id=ar.artist_id JOIN tracks t ON t.album_id=al.album_id JOIN invoice_lines il ON il.track_id=t.track_id GROUP BY ar.artist_id,ar.artist_name ORDER BY revenue DESC LIMIT 10;"
+  },
+  {
+    "id": 19,
+    "level": "Intermediate",
+    "database": "Library_Training.db",
+    "title": "Most Frequently Borrowed Books",
+    "task": "Return the 10 books with the highest number of loans.",
+    "hint": "Join books to loans and group by book.",
+    "solution": "SELECT b.title,COUNT(l.loan_id) AS loans_count FROM books b JOIN loans l ON l.book_id=b.book_id GROUP BY b.book_id,b.title ORDER BY loans_count DESC LIMIT 10;"
+  },
+  {
+    "id": 20,
+    "level": "Advanced",
+    "database": "Library_Training.db",
+    "title": "Members with Multiple Active Loans",
+    "task": "Return members who currently have two or more active loans.",
+    "hint": "Group active loans by member and filter with HAVING.",
+    "solution": "SELECT m.member_id,m.member_name,COUNT(*) AS active_loans FROM members m JOIN loans l ON l.member_id=m.member_id WHERE l.loan_status='Active' GROUP BY m.member_id,m.member_name HAVING COUNT(*)>=2 ORDER BY active_loans DESC;"
+  }
+]

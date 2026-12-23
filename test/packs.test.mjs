@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as P from '../www/js/packs.js';
+import * as C from '../www/js/core.js';
+import { TEMPLATES } from '../www/js/templates.js';
+let n=0;const t=async(m,f)=>{await f();n++;console.log('PASS',m)};
+const priv=JSON.parse(fs.readFileSync('/downloads/app/keys/pack-signing-private.jwk','utf8'));
+const mk=async o=>{const text=JSON.stringify(o);return JSON.stringify({format:'datalab-pack-file',pack:text,sig:await P.signPack(text,priv)})};
+const base=JSON.parse(fs.readFileSync('/downloads/app/packs/sql-cheatsheet-v1.json','utf8'));
+let st=C.mergeAll(C.newState(),TEMPLATES).state;
+await t('signed shipped pack verifies and validates',async()=>{const r=await P.readPackFile(await mk(base),{appVersion:'1.0.0'});assert.ok(r.signed)});
+await t('tampered pack rejected',async()=>{const f=JSON.parse(await mk(base));f.pack=f.pack.replace('sql-fc-1','sql-fc-9');await assert.rejects(P.readPackFile(JSON.stringify(f),{appVersion:'1.0.0'}),/Signature/)});
+await t('wrong key rejected',async()=>{const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);const pj=await crypto.subtle.exportKey('jwk',kp.privateKey);const text=JSON.stringify(base);const f=JSON.stringify({format:'datalab-pack-file',pack:text,sig:await P.signPack(text,pj)});await assert.rejects(P.readPackFile(f,{appVersion:'1.0.0'}),/Signature/)});
+await t('unsigned blocked by default, allowed by setting',async()=>{await assert.rejects(P.readPackFile(JSON.stringify(base),{appVersion:'1.0.0'}),/not signed/);const r=await P.readPackFile(JSON.stringify(base),{appVersion:'1.0.0',allowUnsigned:true});assert.equal(r.signed,false)});
+await t('minApp enforced',async()=>{const o={...base,minApp:'2.0.0'};await assert.rejects(P.readPackFile(await mk(o),{appVersion:'1.0.0'}),/needs app version/)});
+await t('bad ids/icons rejected',async()=>{for(const o of [{...base,id:'Bad Id'},{...base,areas:[{id:'x',name:'X',icon:'evil',color:'sql',tver:1,modules:[]}]},{...base,areas:[{id:'x',name:'X',icon:'sql',color:'sql',tver:1,modules:[{id:'y.1',title:'m',steps:[]}]}]}])await assert.rejects(P.readPackFile(await mk(o),{appVersion:'1.0.0'}))});
+await t('oversize rejected',async()=>{await assert.rejects(P.readPackFile('x'.repeat(2.1*1024*1024),{appVersion:'1.0.0'}),/too large/)});
+await t('apply adds content, records pack',()=>{const r=P.applyPack(st,base);assert.equal(r.state.content.cheatsheets.length,1);assert.equal(r.state.content.flashcards.length,8);assert.equal(r.state.packs['sql-cheatsheet'].version,1)});
+await t('same or older version refused, newer upgrades without duplicates',()=>{const r=P.applyPack(st,base);assert.throws(()=>P.applyPack(r.state,base),/already installed/);const v2={...base,version:2,flashcards:[...base.flashcards,{id:'sql-fc-9',q:'q',a:'a'}]};const r2=P.applyPack(r.state,v2);assert.equal(r2.state.content.flashcards.length,9)});
+await t('area pack extends existing area; progress and edits survive',()=>{
+  const s=JSON.parse(JSON.stringify(st));C.editStep(s.areas.sql,'sql.foundations.1',{state:'done'});C.editStep(s.areas.sql,'sql.foundations.2',{title:'My words'});
+  const pack={format:'datalab-pack',specVersion:1,id:'sql-adv',version:1,title:'SQL advanced',areas:[{id:'sql',name:'SQL',icon:'sql',color:'sql',tver:9,modules:[{id:'sql.pack-adv',title:'Advanced pack module',steps:[{id:'sql.pack-adv.1',title:'Query tuning case study'}]}]},{id:'newarea',name:'New area',icon:'chart',color:'data',tver:1,modules:[{id:'newarea.m1',title:'M1',steps:[{id:'newarea.m1.1',title:'S1'}]}]}]};
+  P.validatePack(pack,'1.0.0');const r=P.applyPack(s,pack);
+  assert.equal(C.findStep(r.state.areas.sql,'sql.foundations.1').s.state,'done');assert.equal(C.findStep(r.state.areas.sql,'sql.foundations.2').s.title,'My words');
+  assert.ok(C.findStep(r.state.areas.sql,'sql.pack-adv.1'));assert.ok(r.state.areas.newarea);assert.equal(r.report.newModules,2);
+  assert.ok(r.state.areas.sql.modules.length>TEMPLATES.find(a=>a.id==='sql').modules.length-0)});
+await t('pack survives backup roundtrip',()=>{const r=P.applyPack(st,base);const p=C.parseBackup(C.makeBackup(r.state));assert.equal(p.state.content.flashcards.length,8)});
+console.log(n,'passed');

@@ -1,0 +1,11 @@
+{"format":"datalab-pack","specVersion":1,"id":"sql-cheatsheet","version":1,"title":"SQL cheat sheet and flashcards","minApp":"1.0.0",
+"cheatsheets":[{"id":"sql-core","title":"SQL core syntax","body":"SELECT cols FROM table WHERE cond GROUP BY cols HAVING cond ORDER BY col DESC LIMIT n;\n\nORDER OF EXECUTION: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY -> LIMIT\n\nJOINS\nINNER JOIN: only matching rows\nLEFT JOIN: all left rows, NULL when no match\nCROSS JOIN: every combination\n\nNULL\nUse IS NULL / IS NOT NULL. NULL = NULL is not true.\n\nAGGREGATES\nCOUNT(*) counts rows. COUNT(col) skips NULLs. COUNT(DISTINCT col) counts unique values.\n\nWINDOW\nfunc() OVER (PARTITION BY a ORDER BY b)\nROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM() OVER"}],
+"flashcards":[
+{"id":"sql-fc-1","q":"WHERE vs HAVING?","a":"WHERE filters rows before grouping. HAVING filters groups after aggregation."},
+{"id":"sql-fc-2","q":"What is the logical order of a SELECT query?","a":"FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT."},
+{"id":"sql-fc-3","q":"INNER JOIN vs LEFT JOIN?","a":"INNER keeps only matching rows. LEFT keeps every left row and fills NULL where the right side has no match."},
+{"id":"sql-fc-4","q":"COUNT(*) vs COUNT(col)?","a":"COUNT(*) counts all rows. COUNT(col) counts rows where col is not NULL."},
+{"id":"sql-fc-5","q":"UNION vs UNION ALL?","a":"UNION removes duplicate rows. UNION ALL keeps them and is faster."},
+{"id":"sql-fc-6","q":"What does an index do?","a":"It lets the database find rows without scanning the whole table, at the cost of slower writes and more storage."},
+{"id":"sql-fc-7","q":"RANK vs DENSE_RANK vs ROW_NUMBER?","a":"ROW_NUMBER is always unique. RANK leaves gaps after ties. DENSE_RANK does not leave gaps."},
+{"id":"sql-fc-8","q":"What is a primary key?","a":"A column (or set) that uniquely identifies each row and cannot be NULL."}]}
